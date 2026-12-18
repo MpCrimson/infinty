@@ -67,8 +67,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Unified Whitish-Black Monochrome Aurora Backdrop across Landing & all App pages */}
       <MonochromeAuroraBackground />
 
-      {/* Quiet Obsidian Header — unified across Landing & App */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-black/75 backdrop-blur-md">
+      {/* Transparent Floating Header — Hero & Aurora show directly behind */}
+      <header className="fixed inset-x-0 top-0 z-40 bg-transparent">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Lora Wordmark + Quiet Contract Link */}
           <div className="flex items-center gap-4">
@@ -92,9 +92,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 target="_blank"
                 rel="noreferrer"
                 title={`Stellar Testnet Protocol 30 Contract: ${CONTRACT_ID}`}
-                className="hidden items-center gap-2 rounded-lg border border-white/[0.08] bg-surface px-2.5 py-1 font-mono text-xs text-secondary transition-colors duration-150 hover:border-white/20 hover:text-white xl:inline-flex"
+                className="hidden items-center gap-2 rounded-lg border border-white/[0.12] bg-black/30 px-2.5 py-1 font-mono text-xs text-secondary backdrop-blur-sm transition-colors duration-150 hover:border-white/25 hover:text-white xl:inline-flex"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-verified" />
                 <span>Testnet</span>
                 <span className="text-white/20">/</span>
                 <span>{shortAddr(CONTRACT_ID)}</span>
@@ -133,8 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Right: Wallet Controls + Primary Action */}
           <div className="flex items-center gap-2">
             {address ? (
-              <div className="hidden items-center gap-2 rounded-lg border border-white/10 bg-surface px-3 py-1.5 sm:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-verified" />
+              <div className="hidden items-center gap-2 rounded-lg border border-white/15 bg-black/35 px-3 py-1.5 backdrop-blur-sm sm:flex">
                 <span className="font-mono text-xs font-medium text-white">
                   {shortAddr(address)}
                 </span>
@@ -209,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Dropdown Menu */}
         {mobileOpen && (
-          <div className="border-t border-white/[0.08] bg-paper px-4 py-4 md:hidden">
+          <div className="border-t border-white/[0.08] bg-black/95 px-4 py-4 backdrop-blur-md md:hidden">
             <nav className="space-y-1">
               {TOP_NAV.map((item) => {
                 const active = isActive(item.href);
@@ -235,7 +233,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {address ? (
                 <div className="flex items-center justify-between rounded-xl border border-white/10 bg-surface px-3 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-verified" />
                     <span className="font-mono text-xs font-medium text-white">
                       {shortAddr(address)}
                     </span>
@@ -293,7 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : (
         <main
           id="main-content"
-          className="relative z-10 min-h-[calc(100vh-4rem)] bg-transparent"
+          className="relative z-10 min-h-screen bg-transparent pt-16"
         >
           <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
             {children}

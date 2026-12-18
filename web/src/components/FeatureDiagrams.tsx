@@ -1,22 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  MotionValue,
-} from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { CONTRACT_ID, encodeMuxedContractAddress } from "@/lib/stellar";
 import { DeckGoldDriftLines } from "@/components/AmbientBackdrop";
 
 const FALLBACK_CONTRACT =
   "CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ";
-
-const TOTAL_CARDS = 6;
 
 function AnimatedFrame({ children }: { children: React.ReactNode }) {
   const [replayKey, setReplayKey] = useState(0);
@@ -39,9 +30,6 @@ function AnimatedFrame({ children }: { children: React.ReactNode }) {
 
 interface DeckCardProps {
   id: string;
-  index: number;
-  progress: MotionValue<number>;
-  stepLabel: string;
   title: string;
   description: React.ReactNode;
   actionTitle: string;
@@ -52,15 +40,11 @@ interface DeckCardProps {
 }
 
 /**
- * Single sticky card inside the 6-card stacking deck.
+ * Sequential feature card displayed top-to-bottom down to the footer.
  * Layout: top-left copy + controls, right animated mechanism, bottom-right inset action tab.
- * Scroll behavior: pins cleanly as the next card glides up over it while subtly scaling back.
  */
 function DeckCard({
   id,
-  index,
-  progress,
-  stepLabel,
   title,
   description,
   actionTitle,
@@ -69,54 +53,15 @@ function DeckCard({
   controls,
   visual,
 }: DeckCardProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const isLast = index === TOTAL_CARDS - 1;
-  const start = index / TOTAL_CARDS;
-  const targetScale = 1 - (TOTAL_CARDS - 1 - index) * 0.022;
-  const targetDim = Math.min(0.32, (TOTAL_CARDS - 1 - index) * 0.065);
-
-  const scale = useTransform(progress, [start, 1], [1, targetScale]);
-  const dimOpacity = useTransform(progress, [start, 1], [0, targetDim]);
-
-  // Incrementing sticky top offset makes every earlier card peek cleanly above the active card.
-  const stickyTopPx = 82 + index * 18;
-
   return (
-    <motion.article
+    <article
       id={id}
-      style={
-        prefersReducedMotion
-          ? { zIndex: index + 1 }
-          : {
-              top: `${stickyTopPx}px`,
-              zIndex: index + 1,
-              scale,
-              transformOrigin: "top center",
-            }
-      }
-      className="relative flex min-h-[540px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.13] bg-surface shadow-[0_-10px_40px_-12px_rgba(0,0,0,0.85),0_28px_72px_-24px_rgba(0,0,0,0.92)] lg:sticky lg:min-h-[600px]"
+      className="relative flex min-h-[520px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.13] bg-surface shadow-[0_24px_64px_-24px_rgba(0,0,0,0.88)] lg:min-h-[560px]"
     >
-      {/* Subtle depth veil when covered by newer cards in the deck */}
-      {!prefersReducedMotion && !isLast && (
-        <motion.div
-          aria-hidden="true"
-          style={{ opacity: dimOpacity }}
-          className="pointer-events-none absolute inset-0 z-20 bg-black"
-        />
-      )}
-
       {/* Main Card Body: Top-Left Copy & Controls | Right Live Animation */}
       <div className="relative z-10 grid flex-1 items-start gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14 lg:pb-24">
         <div className="min-w-0 lg:col-span-6">
-          <div className="flex items-center gap-3 font-mono text-xs text-muted">
-            <span className="text-white">
-              0{index + 1} / 0{TOTAL_CARDS}
-            </span>
-            <span className="text-white/20">·</span>
-            <span>{stepLabel}</span>
-          </div>
-
-          <h2 className="mt-4 font-serif text-3xl font-normal tracking-[-0.03em] text-white sm:text-4xl lg:text-[44px] lg:leading-[1.08]">
+          <h2 className="font-serif text-3xl font-normal tracking-[-0.03em] text-white sm:text-4xl lg:text-[44px] lg:leading-[1.08]">
             {title}
           </h2>
 
@@ -146,16 +91,11 @@ function DeckCard({
           </span>
         </Link>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
 export function FeatureStorySections() {
-  const deckRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({
-    target: deckRef,
-    offset: ["start start", "end end"],
-  });
 
   // Card 01 interactive W-address generator state
   const [previewId, setPreviewId] = useState("1042");
@@ -189,7 +129,6 @@ export function FeatureStorySections() {
 
   return (
     <section
-      ref={deckRef}
       aria-label="Protocol features"
       className="relative py-12 sm:py-20"
     >
@@ -203,16 +142,13 @@ export function FeatureStorySections() {
         }}
       />
 
-      {/* Second half of deck background: trackless random left-to-right gold filaments */}
+      {/* Second half of features background: trackless random left-to-right gold filaments */}
       <DeckGoldDriftLines />
 
-      <div className="relative z-10 mx-auto max-w-[1320px] space-y-10 px-4 pb-10 sm:px-6 lg:space-y-[26vh] lg:px-8 lg:pb-16">
+      <div className="relative z-10 mx-auto max-w-[1320px] space-y-8 px-4 pb-8 sm:space-y-10 sm:px-6 lg:px-8 lg:pb-12">
         {/* 01 — One Contract, Unlimited W... Addresses */}
         <DeckCard
           id="addresses"
-          index={0}
-          progress={scrollYProgress}
-          stepLabel="Protocol 30 CAP-84"
           title="One contract, millions of deposit addresses"
           description={
             <>
@@ -411,9 +347,6 @@ export function FeatureStorySections() {
         {/* 02 — Create Your Own Splits */}
         <DeckCard
           id="builder"
-          index={1}
-          progress={scrollYProgress}
-          stepLabel="No-code route builder"
           title="Create your own split in seconds"
           description={
             <>
@@ -653,9 +586,6 @@ export function FeatureStorySections() {
         {/* 03 — Fixed Percentage Split */}
         <DeckCard
           id="split"
-          index={2}
-          progress={scrollYProgress}
-          stepLabel="Fixed percentage split"
           title="Every dollar splits immediately by fixed shares"
           description="Built for teams, creators, agencies, and revenue shares. Every incoming payment divides atomically in one transaction according to locked basis-point percentages from dollar one."
           actionTitle="Open Split checkout (#1)"
@@ -868,9 +798,6 @@ export function FeatureStorySections() {
         {/* 04 — Investor Waterfall */}
         <DeckCard
           id="waterfall"
-          index={3}
-          progress={scrollYProgress}
-          stepLabel="Investor waterfall"
           title="Pay one priority cap first, then split the overflow"
           description="Made for investor recoupment, studio advances, and grant payback. Every deposit fills Priority 1 until the on-chain cap is reached, then the spillway opens and extra funds split automatically in the same transaction."
           actionTitle="Open Waterfall demo (#4)"
@@ -1121,9 +1048,6 @@ export function FeatureStorySections() {
         {/* 05 — Trustline-Safe Claimable Vault */}
         <DeckCard
           id="vault"
-          index={4}
-          progress={scrollYProgress}
-          stepLabel="Push-DoS immunity"
           title="One missing trustline never blocks everyone else"
           description={
             <>
@@ -1298,9 +1222,6 @@ export function FeatureStorySections() {
         {/* 06 — Stray-Payment Auto-Refund */}
         <DeckCard
           id="stray"
-          index={5}
-          progress={scrollYProgress}
-          stepLabel="Zero stranded funds"
           title="Stray payments bounce straight back to the sender"
           description={
             <>

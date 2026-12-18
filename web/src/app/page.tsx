@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowDown,
   ArrowUpRight,
   ExternalLink,
   ShieldCheck,
@@ -15,21 +14,20 @@ import { InfinityBackgroundPathsLayer } from "@/components/ui/background-paths";
 export default function LandingPage() {
   return (
     <div className="relative bg-transparent text-white">
-      {/* HERO: TRANSPARENT OVER WHITISH-BLACK AURORA + 3-ACT INFINITY FLOWING RIBBONS */}
-      <section className="relative flex min-h-[calc(100vh-4rem)] flex-col justify-between overflow-hidden bg-transparent text-white">
+      {/* HERO: FULL-BLEED OVER WHITISH-BLACK AURORA + 3-ACT INFINITY FLOWING RIBBONS */}
+      <section className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-transparent text-white">
         {/* 3-Act Animated SVG Ribbons: Forward Pass -> Return Pass -> Slow Living Traffic */}
         <InfinityBackgroundPathsLayer />
 
         {/* Center Steady Editorial Lora Headline (Isolated GPU Layer — Zero Flicker) */}
         <div
-          className="relative z-10 flex flex-1 items-center justify-center px-4 py-12 sm:px-6"
+          className="relative z-10 flex flex-1 items-center justify-center px-4 pb-12 pt-24 sm:px-6"
           style={{ isolation: "isolate", transform: "translateZ(0)" }}
         >
-          <div className="mx-auto max-w-4xl text-center">
-            <h1 className="font-serif text-5xl font-normal leading-[1.06] tracking-[-0.03em] text-white sm:text-6xl md:text-7xl lg:text-[80px]">
-              <span className="block">One contract</span>
-              <span className="block">that splits</span>
-              <span className="block text-white/80">infinitely</span>
+          <div className="mx-auto max-w-5xl text-center">
+            <h1 className="font-serif text-5xl font-normal leading-[1.08] tracking-[-0.03em] text-white sm:text-6xl md:text-7xl lg:text-[76px]">
+              <span className="block">One contract that</span>
+              <span className="block text-white/80">splits infinitely</span>
             </h1>
 
             <p className="mx-auto mt-6 max-w-lg text-sm leading-relaxed text-secondary sm:text-base">
@@ -63,20 +61,9 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
-
-        {/* Quiet Sentence-Case Scroll Cue */}
-        <div className="relative z-10 flex items-end justify-center px-6 pb-8 pt-2">
-          <a
-            href="#addresses"
-            className="inline-flex items-center gap-2 py-1 text-xs text-muted transition-colors duration-150 hover:text-white"
-          >
-            <span>Scroll to explore features</span>
-            <ArrowDown strokeWidth={1.5} className="h-4 w-4" />
-          </a>
-        </div>
       </section>
 
-      {/* 6-CARD STICKY STACKING FEATURE DECK */}
+      {/* SEQUENTIAL FEATURE SECTIONS */}
       <FeatureStorySections />
 
       {/* QUIET ON-CHAIN VERIFICATION STRIP */}
