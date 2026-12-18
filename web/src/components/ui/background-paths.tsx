@@ -61,14 +61,14 @@ function buildInfinityRibbonPaths(position: 1 | -1): StrandSpec[] {
     const tx = 162 * lobeScale;
     const ty = 112 * lobeScale;
 
-    const p0x = -240;
+    const p0x = -380;
     const p0y = flipY(28 + outerSpread);
     const e1x = 110;
     const e1y = flipY(90 + outerSpread * 0.65);
 
     const xOutX = 1090;
     const xOutY = flipY(510 + outerSpread * 0.65);
-    const pEndX = 1440;
+    const pEndX = 1580;
     const pEndY = flipY(572 + outerSpread);
 
     const d = [
@@ -274,24 +274,26 @@ export function InfinityBackgroundPathsLayer() {
         aria-hidden="true"
       >
         <title>Infinity Flow Paths</title>
-        {allStrands.map((spec, idx) => (
-          <path
-            key={`${spec.position}-${spec.id}`}
-            ref={(el) => {
-              pathRefs.current[idx] = el;
-            }}
-            d={spec.d}
-            pathLength={100}
-            stroke={spec.stroke}
-            strokeWidth={spec.width}
-            strokeLinecap="round"
-            style={{
-              strokeDasharray: "100 104",
-              strokeDashoffset: "101",
-              strokeOpacity: "0",
-            }}
-          />
-        ))}
+        <g transform="translate(600 300) rotate(-45) scale(0.84) translate(-600 -300)">
+          {allStrands.map((spec, idx) => (
+            <path
+              key={`${spec.position}-${spec.id}`}
+              ref={(el) => {
+                pathRefs.current[idx] = el;
+              }}
+              d={spec.d}
+              pathLength={100}
+              stroke={spec.stroke}
+              strokeWidth={spec.width}
+              strokeLinecap="round"
+              style={{
+                strokeDasharray: "100 104",
+                strokeDashoffset: "101",
+                strokeOpacity: "0",
+              }}
+            />
+          ))}
+        </g>
       </svg>
 
       {/* Center legibility vignette only — keeps whitish-black Aurora continuous edge-to-edge */}
