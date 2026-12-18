@@ -1,0 +1,22 @@
+# Rust / Cargo
+target/
+**/*.rs.bk
+
+# Node / Next.js
+web/node_modules/
+web/.next/
+web/out/
+
+# Secrets & local env (NEVER commit)
+.env
+.env.local
+web/.env
+web/.env.local
+web/.env.*.local
+*.key
+*.pem
+.stellar/
+
+# OS
+.DS_Store
+Thumbs.db

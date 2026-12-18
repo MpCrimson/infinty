@@ -1,0 +1,238 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ease-out-craft: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #050507;
+    color: #ffffff;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Slow whitish-black monochrome Aurora drift */
+@keyframes auroraDriftA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+  }
+}
+
+@keyframes auroraDriftB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, 4%, 0) scale(1.05);
+  }
+}
+
+@keyframes auroraDriftC {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -3%, 0) scale(1.04);
+  }
+}
+
+.anim-aurora-a {
+  animation: auroraDriftA 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-aurora-b {
+  animation: auroraDriftB 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-aurora-c {
+  animation: auroraDriftC 29s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Feature explainer animations (calm 2.8s-3.8s protocol diagrams) */
+@keyframes flowPacket {
+  0% {
+    stroke-dashoffset: 64;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.anim-flow-wire {
+  stroke-dasharray: 6 10;
+  animation: flowPacket 2.8s linear infinite;
+}
+
+@keyframes waterfallFill {
+  0%,
+  12% {
+    transform: scaleY(0.15);
+  }
+  52%,
+  88% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0.15);
+  }
+}
+
+.anim-waterfall-tank {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: waterfallFill 3.8s var(--ease-out-craft) infinite;
+}
+
+@keyframes waterfallOverflow {
+  0%,
+  46% {
+    opacity: 0.2;
+    stroke-dashoffset: 48;
+  }
+  55%,
+  88% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0.2;
+    stroke-dashoffset: 0;
+  }
+}
+
+.anim-waterfall-overflow {
+  stroke-dasharray: 5 7;
+  animation: waterfallOverflow 3.8s linear infinite;
+}
+
+@keyframes barPulse {
+  0%,
+  15% {
+    transform: scaleX(0.2);
+  }
+  55%,
+  88% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.2);
+  }
+}
+
+.anim-bar-fill {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: barPulse 3.4s var(--ease-out-craft) infinite;
+}
+
+@keyframes bounceReturn {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+.anim-stray-dot {
+  animation: bounceReturn 3.6s var(--ease-out-craft) infinite;
+}
+
+@keyframes vaultRedirect {
+  0%,
+  20% {
+    stroke-dashoffset: 56;
+    opacity: 0.35;
+  }
+  60%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
+
+.anim-vault-branch {
+  stroke-dasharray: 5 7;
+  animation: vaultRedirect 3.6s linear infinite;
+}
+
+.craft-btn {
+  transition: background-color 150ms var(--ease-out-craft),
+    border-color 150ms var(--ease-out-craft),
+    color 150ms var(--ease-out-craft),
+    transform 140ms var(--ease-out-craft);
+}
+
+.craft-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-aurora-a,
+  .anim-aurora-b,
+  .anim-aurora-c,
+  .anim-flow-wire,
+  .anim-waterfall-tank,
+  .anim-waterfall-overflow,
+  .anim-bar-fill,
+  .anim-stray-dot,
+  .anim-vault-branch {
+    animation: none !important;
+    stroke-dasharray: none;
+    transform: none;
+    opacity: 1;
+  }
+  .craft-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
