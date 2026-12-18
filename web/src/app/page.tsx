@@ -1,12 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ExternalLink,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, ExternalLink } from "lucide-react";
 import { CONTRACT_ID, stellarExpertContractUrl } from "@/lib/stellar";
 import { FeatureStorySections } from "@/components/FeatureDiagrams";
 import { InfinityBackgroundPathsLayer } from "@/components/ui/background-paths";
@@ -69,36 +64,41 @@ export default function LandingPage() {
       {/* QUIET ON-CHAIN VERIFICATION STRIP */}
       <section className="relative bg-transparent">
         <div className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 rounded-2xl border border-white/[0.10] bg-surface/90 p-6 text-white backdrop-blur-md sm:flex-row sm:items-center sm:p-8">
-            <div className="flex items-start gap-4">
-              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-elevated text-verified">
-                <ShieldCheck strokeWidth={1.5} className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-white">
-                  Immutable, asset-pinned, and verified on Stellar Testnet
-                </h2>
-                <p className="mt-1.5 text-sm text-secondary">
-                  Zero database · 18/18 adversarial Rust security tests passing
-                  · Rules lock permanently on creation
-                </p>
-              </div>
+          <div className="flex flex-col justify-between gap-6 border-t border-white/[0.08] pt-12 text-white sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-white sm:text-3xl">
+                Immutable, asset-pinned, and verified on Stellar Testnet
+              </h2>
+              <p className="mt-2 text-sm text-secondary">
+                Zero database · 18/18 adversarial Rust security tests passing ·
+                Rules lock permanently on creation
+              </p>
             </div>
-            {CONTRACT_ID && (
-              <a
-                href={stellarExpertContractUrl(CONTRACT_ID)}
-                target="_blank"
-                rel="noreferrer"
-                className="craft-btn inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border border-white/15 bg-elevated pl-5 pr-2 font-mono text-xs text-white hover:border-white/35"
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/docs#proof"
+                prefetch={false}
+                className="craft-btn inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-5 text-xs font-medium text-white hover:border-white/40"
               >
-                <span>
-                  {CONTRACT_ID.slice(0, 6)}...{CONTRACT_ID.slice(-4)}
-                </span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-black">
-                  <ExternalLink strokeWidth={1.5} className="h-3.5 w-3.5" />
-                </span>
-              </a>
-            )}
+                <span>Read docs &amp; proof</span>
+                <ArrowUpRight strokeWidth={1.5} className="h-3.5 w-3.5" />
+              </Link>
+              {CONTRACT_ID && (
+                <a
+                  href={stellarExpertContractUrl(CONTRACT_ID)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="craft-btn inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border border-white/15 bg-black/40 pl-5 pr-2 font-mono text-xs text-white hover:border-white/35"
+                >
+                  <span>
+                    {CONTRACT_ID.slice(0, 6)}...{CONTRACT_ID.slice(-4)}
+                  </span>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-black">
+                    <ExternalLink strokeWidth={1.5} className="h-3.5 w-3.5" />
+                  </span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -129,6 +129,20 @@ export default function LandingPage() {
               className="transition-colors duration-150 hover:text-white"
             >
               My splits
+            </Link>
+            <Link
+              href="/docs"
+              prefetch={false}
+              className="transition-colors duration-150 hover:text-white"
+            >
+              Docs
+            </Link>
+            <Link
+              href="/proof"
+              prefetch={false}
+              className="transition-colors duration-150 hover:text-white"
+            >
+              Proof
             </Link>
             <Link
               href="/pay/1"

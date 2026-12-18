@@ -15,14 +15,13 @@ function AnimatedFrame({ children }: { children: React.ReactNode }) {
   return (
     <div
       onMouseEnter={() => setReplayKey((k) => k + 1)}
-      className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5 transition-colors duration-200 hover:border-white/[0.16] sm:p-7"
+      className="py-2"
     >
       <div key={replayKey} className="overflow-hidden">
         {children}
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-2.5 font-mono text-[11px] text-muted">
-        <span>Live protocol mechanism</span>
-        <span>Hover to replay</span>
+      <div className="mt-2 flex items-center justify-end font-mono text-[11px] text-muted">
+        <span>Hover diagram to replay</span>
       </div>
     </div>
   );
@@ -40,58 +39,49 @@ interface DeckCardProps {
 }
 
 /**
- * Sequential feature card displayed top-to-bottom down to the footer.
- * Layout: top-left copy + controls, right animated mechanism, bottom-right inset action tab.
+ * Open, borderless feature chapter directly on the page canvas (no widget/card box).
  */
 function DeckCard({
   id,
   title,
   description,
   actionTitle,
-  actionSub,
   actionHref,
   controls,
   visual,
 }: DeckCardProps) {
   return (
-    <article
+    <section
       id={id}
-      className="relative flex min-h-[520px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.13] bg-surface shadow-[0_24px_64px_-24px_rgba(0,0,0,0.88)] lg:min-h-[560px]"
+      className="relative grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-12 lg:gap-16"
     >
-      {/* Main Card Body: Top-Left Copy & Controls | Right Live Animation */}
-      <div className="relative z-10 grid flex-1 items-start gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14 lg:pb-24">
-        <div className="min-w-0 lg:col-span-6">
-          <h2 className="font-serif text-3xl font-normal tracking-[-0.03em] text-white sm:text-4xl lg:text-[44px] lg:leading-[1.08]">
-            {title}
-          </h2>
+      <div className="min-w-0 lg:col-span-6">
+        <h2 className="font-serif text-3xl font-normal tracking-[-0.03em] text-white sm:text-4xl lg:text-[44px] lg:leading-[1.08]">
+          {title}
+        </h2>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-secondary sm:text-base">
-            {description}
-          </p>
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-secondary sm:text-base">
+          {description}
+        </p>
 
-          {controls && <div className="mt-6">{controls}</div>}
+        {controls && <div className="mt-6">{controls}</div>}
+
+        <div className="mt-7">
+          <Link
+            href={actionHref}
+            prefetch={false}
+            className="group inline-flex items-center gap-3 text-sm font-medium text-white transition-colors duration-150 hover:text-white/80"
+          >
+            <span>{actionTitle}</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-white/45">
+              <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
+            </span>
+          </Link>
         </div>
-
-        <div className="min-w-0 self-center lg:col-span-6">{visual}</div>
       </div>
 
-      {/* Bottom-Right Architectural Corner Action Tab */}
-      <div className="relative z-10 flex justify-end border-t border-white/[0.08] bg-elevated lg:absolute lg:bottom-0 lg:right-0 lg:rounded-tl-2xl lg:border-l">
-        <Link
-          href={actionHref}
-          prefetch={false}
-          className="group flex w-full items-center justify-between gap-5 px-5 py-3.5 transition-colors duration-150 hover:bg-white/[0.04] lg:w-auto"
-        >
-          <div className="text-left">
-            <div className="text-sm font-medium text-white">{actionTitle}</div>
-            <div className="font-mono text-xs text-muted">{actionSub}</div>
-          </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform duration-150 group-hover:-translate-y-0.5">
-            <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
-          </span>
-        </Link>
-      </div>
-    </article>
+      <div className="min-w-0 lg:col-span-6">{visual}</div>
+    </section>
   );
 }
 
@@ -145,7 +135,7 @@ export function FeatureStorySections() {
       {/* Second half of features background: trackless random left-to-right gold filaments */}
       <DeckGoldDriftLines />
 
-      <div className="relative z-10 mx-auto max-w-[1320px] space-y-8 px-4 pb-8 sm:space-y-10 sm:px-6 lg:px-8 lg:pb-12">
+      <div className="relative z-10 mx-auto max-w-[1320px] space-y-16 px-4 pb-12 sm:space-y-24 sm:px-6 lg:px-8 lg:pb-16">
         {/* 01 — One Contract, Unlimited W... Addresses */}
         <DeckCard
           id="addresses"

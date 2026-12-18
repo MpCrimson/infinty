@@ -33,6 +33,7 @@ const TOP_NAV = [
   { href: "/", label: "Home" },
   { href: "/create", label: "Create" },
   { href: "/splits", label: "My Splits" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -58,6 +59,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
+    if (href === "/docs") {
+      return (
+        pathname === "/docs" ||
+        pathname?.startsWith("/docs/") ||
+        pathname === "/proof" ||
+        pathname?.startsWith("/proof/")
+      );
+    }
     if (href.startsWith("/pay/")) return pathname === href;
     return pathname === href || pathname?.startsWith(`${href}/`);
   };
@@ -67,8 +76,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Unified Whitish-Black Monochrome Aurora Backdrop across Landing & all App pages */}
       <MonochromeAuroraBackground />
 
-      {/* Transparent Floating Header — Hero & Aurora show directly behind */}
-      <header className="fixed inset-x-0 top-0 z-40 bg-transparent">
+      {/* Transparent Top Header — sits over Hero & Aurora, scrolls naturally with page */}
+      <header className="absolute inset-x-0 top-0 z-40 bg-transparent">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Lora Wordmark + Quiet Contract Link */}
           <div className="flex items-center gap-4">

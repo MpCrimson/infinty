@@ -1,0 +1,29 @@
+# MuxRoute
+
+> Programmable CAP-84 muxed contract address (W...) payment router on Stellar Protocol 30 (Bell). One Soroban smart contract issues unlimited free, memo-less W... payment addresses that automatically split or waterfall incoming XLM and USDC on-chain in ~5 seconds.
+
+## Key Links
+- Documentation (includes embedded on-chain proof): /docs
+- Standalone On-Chain Proof & Machine-Readable Manifest: /proof
+- Create a Payment Split or Waterfall: /create
+- Live Deployed Routes & Payout History: /splits
+- Live Demo Checkout (80/15/5 XLM Split): /pay/1
+- Live Demo Checkout (Investor Waterfall): /pay/4
+
+## Live Stellar Protocol 30 Testnet Proof
+- Network: Stellar Testnet (Protocol 30 Bell)
+- RPC: https://soroban-testnet.stellar.org
+- Contract ID: CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ
+- Stellar Expert: https://stellar.expert/explorer/testnet/contract/CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ
+- WASM SHA-256: 4e449c2bb9c65e976710f45016694195ee540cc66d69501f263a50296fcd9dd1 (20,840 bytes, 14 entrypoints)
+- Deploy Tx: 48a28642c3575c00161467618f5164908e39f39f49b271206aba968fc0616e1c
+- Demo Route #1 Tx (80/15/5 XLM Split): 1b5cdd0400b6ed400691655d86312663268ea5dc42e3cf1d30fe96770d85b647
+- Demo Route #2 Tx (20 XLM Waterfall -> 80/20): 6b409ccd0db51903bf11043e1082e3c31f4c5715ad991f84fd9ab9cc0d9ca4dd
+- Demo Route #3 Tx (80/20 USDC Split): 3b59ad6579b5ca9ce65ac9b4737ead9d2355bd9385f7b1783b9510b6909e87c1
+
+## Core Guarantees
+- Zero memos and zero per-route contract deploy fees via native CAP-84 MuxedAddress (W...) parsing in Rust.
+- Two immutable payout engines: Fixed Percentage Split (1-10 recipients, 10,000 bps) and Investor Waterfall (priority cap + overflow split).
+- Push-DoS protection: failed try_transfer credits on-chain Claimable vault protected by TotalClaimable solvency invariant.
+- Stray-payment and wrong-token auto-refunds via refund_stray.
+- Zero off-chain database; 18/18 passing adversarial Soroban security tests.
