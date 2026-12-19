@@ -26,10 +26,13 @@ interface WalletContextValue {
   connectDemoWallet: () => Promise<void>;
   disconnect: () => void;
   signXdr: (xdr: string) => Promise<string>;
+  testnetMode: boolean;
+  toggleTestnetMode: () => void;
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null);
 const DEMO_SECRET_KEY = "muxroute_demo_testnet_secret";
+const TESTNET_MODE_KEY = "muxroute_testnet_mode";
 
 function formatFreighterError(err: unknown, fallback: string): string {
   if (typeof err === "string" && err.trim()) return err;
@@ -54,8 +57,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [connectingLabel, setConnectingLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [testnetMode, setTestnetMode] = useState(false);
 
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem(TESTNET_MODE_KEY) === "1") {
+        setTestnetMode(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
     if (!IS_TESTNET) return;
     try {
       const saved = sessionStorage.getItem(DEMO_SECRET_KEY);
@@ -68,6 +79,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
   }, []);
+
+  const toggleTestnetMode = () => {
+    setTestnetMode((prev) => {
+      const next = !prev;
+      try {
+        sessionStorage.setItem(TESTNET_MODE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const openWalletModal = () => {
     setError(null);
@@ -236,6 +259,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         connectDemoWallet,
         disconnect,
         signXdr,
+        testnetMode,
+        toggleTestnetMode,
       }}
     >
       {children}

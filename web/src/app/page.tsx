@@ -5,8 +5,10 @@ import { ArrowRight, ArrowUpRight, ExternalLink } from "lucide-react";
 import { CONTRACT_ID, stellarExpertContractUrl } from "@/lib/stellar";
 import { FeatureStorySections } from "@/components/FeatureDiagrams";
 import { InfinityBackgroundPathsLayer } from "@/components/ui/background-paths";
+import { useWallet } from "@/components/WalletContext";
 
 export default function LandingPage() {
+  const { testnetMode } = useWallet();
   return (
     <div className="relative bg-transparent text-white">
       {/* HERO: FULL-BLEED OVER WHITISH-BLACK AURORA + 3-ACT INFINITY FLOWING RIBBONS */}
@@ -67,7 +69,9 @@ export default function LandingPage() {
           <div className="flex flex-col justify-between gap-6 border-t border-white/[0.08] pt-12 text-white sm:flex-row sm:items-center">
             <div>
               <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-white sm:text-3xl">
-                Immutable, asset-pinned, and verified on Stellar Testnet
+                {testnetMode
+                  ? "Immutable, asset-pinned, and verified on Stellar Testnet"
+                  : "Immutable, asset-pinned, and verified on Stellar"}
               </h2>
               <p className="mt-2 text-sm text-secondary">
                 Zero database · 18/18 adversarial Rust security tests passing ·
@@ -83,7 +87,7 @@ export default function LandingPage() {
                 <span>Read docs &amp; proof</span>
                 <ArrowUpRight strokeWidth={1.5} className="h-3.5 w-3.5" />
               </Link>
-              {CONTRACT_ID && (
+              {testnetMode && CONTRACT_ID && (
                 <a
                   href={stellarExpertContractUrl(CONTRACT_ID)}
                   target="_blank"

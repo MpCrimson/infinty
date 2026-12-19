@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CONTRACT_ID, encodeMuxedContractAddress } from "@/lib/stellar";
 import { DeckGoldDriftLines } from "@/components/AmbientBackdrop";
+import { useWallet } from "@/components/WalletContext";
 
 const FALLBACK_CONTRACT =
   "CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ";
@@ -13,8 +14,8 @@ interface FeatureSectionProps {
   id: string;
   title: string;
   description: React.ReactNode;
-  actionTitle: string;
-  actionHref: string;
+  actionTitle?: string;
+  actionHref?: string;
   controls?: React.ReactNode;
   visual: React.ReactNode;
 }
@@ -47,18 +48,20 @@ function FeatureSection({
 
         {controls && <div className="mt-6">{controls}</div>}
 
-        <div className="mt-7">
-          <Link
-            href={actionHref}
-            prefetch={false}
-            className="group inline-flex items-center gap-3 text-sm font-medium text-white transition-colors duration-150 hover:text-white/80"
-          >
-            <span>{actionTitle}</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-white/45">
-              <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
-            </span>
-          </Link>
-        </div>
+        {actionTitle && actionHref && (
+          <div className="mt-7">
+            <Link
+              href={actionHref}
+              prefetch={false}
+              className="group inline-flex items-center gap-3 text-sm font-medium text-white transition-colors duration-150 hover:text-white/80"
+            >
+              <span>{actionTitle}</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-white/45">
+                <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
+              </span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className="min-w-0 lg:col-span-7">{visual}</div>
@@ -122,7 +125,9 @@ function buildDialTicks(
 }
 
 export function FeatureStorySections() {
-  // Feature 1: live smart address ID preview
+  const { testnetMode } = useWallet();
+
+  // Feature 1: live smart address ID preview (shown only in Testnet mode)
   const [previewId, setPreviewId] = useState("1042");
   const computedW = useMemo(() => {
     const cid = CONTRACT_ID || FALLBACK_CONTRACT;
@@ -224,62 +229,64 @@ export function FeatureStorySections() {
               fees and zero memos to forget.
             </>
           }
-          actionTitle="Explore live addresses"
-          actionHref="/splits"
+          actionTitle={testnetMode ? "Explore live addresses" : undefined}
+          actionHref={testnetMode ? "/splits" : undefined}
           controls={
-            <div className="space-y-3 border-t border-white/[0.08] pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-secondary">
-                  Preview any address number
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {["1", "42", "1042", "1000000"].map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setPreviewId(id)}
-                      className={`craft-btn rounded-full border px-2.5 py-1 font-mono text-xs tabular-nums ${
-                        previewId === id
-                          ? "border-white bg-white font-medium text-black"
-                          : "border-white/15 bg-transparent text-secondary hover:border-white/40 hover:text-white"
-                      }`}
-                    >
-                      #{id}
-                    </button>
-                  ))}
+            testnetMode ? (
+              <div className="space-y-3 border-t border-white/[0.08] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-secondary">
+                    Preview any address number
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {["1", "42", "1042", "1000000"].map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setPreviewId(id)}
+                        className={`craft-btn rounded-full border px-2.5 py-1 font-mono text-xs tabular-nums ${
+                          previewId === id
+                            ? "border-white bg-white font-medium text-black"
+                            : "border-white/15 bg-transparent text-secondary hover:border-white/40 hover:text-white"
+                        }`}
+                      >
+                        #{id}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <label
+                    htmlFor="mux-id-preview"
+                    className="font-mono text-xs text-muted"
+                  >
+                    ID #
+                  </label>
+                  <input
+                    id="mux-id-preview"
+                    type="text"
+                    inputMode="numeric"
+                    value={previewId}
+                    onChange={(e) =>
+                      setPreviewId(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    placeholder="1042"
+                    className="w-28 border-b border-white/20 bg-transparent py-1 font-mono text-xs text-white focus:border-white focus:outline-none"
+                  />
+                  <span className="text-xs text-muted">
+                    Encoded directly into the address
+                  </span>
+                </div>
+
+                <div className="break-all font-mono text-[11px] leading-relaxed">
+                  <span className="text-muted">{sharedPrefix}</span>
+                  <span className="font-semibold text-[#FDDA24]">
+                    {uniqueSuffix}
+                  </span>
                 </div>
               </div>
-
-              <div className="flex items-center gap-3">
-                <label
-                  htmlFor="mux-id-preview"
-                  className="font-mono text-xs text-muted"
-                >
-                  ID #
-                </label>
-                <input
-                  id="mux-id-preview"
-                  type="text"
-                  inputMode="numeric"
-                  value={previewId}
-                  onChange={(e) =>
-                    setPreviewId(e.target.value.replace(/[^0-9]/g, ""))
-                  }
-                  placeholder="1042"
-                  className="w-28 border-b border-white/20 bg-transparent py-1 font-mono text-xs text-white focus:border-white focus:outline-none"
-                />
-                <span className="text-xs text-muted">
-                  Encoded directly into the address
-                </span>
-              </div>
-
-              <div className="break-all font-mono text-[11px] leading-relaxed">
-                <span className="text-muted">{sharedPrefix}</span>
-                <span className="font-semibold text-[#FDDA24]">
-                  {uniqueSuffix}
-                </span>
-              </div>
-            </div>
+            ) : undefined
           }
           visual={
             <svg

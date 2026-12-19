@@ -51,6 +51,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     connectFreighter,
     connectDemoWallet,
     disconnect,
+    testnetMode,
+    toggleTestnetMode,
   } = useWallet();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -95,20 +97,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            {CONTRACT_ID && (
-              <a
-                href={stellarExpertContractUrl(CONTRACT_ID)}
-                target="_blank"
-                rel="noreferrer"
-                title={`Stellar Testnet Protocol 30 Contract: ${CONTRACT_ID}`}
-                className="hidden items-center gap-2 rounded-lg border border-white/[0.12] bg-black/30 px-2.5 py-1 font-mono text-xs text-secondary backdrop-blur-sm transition-colors duration-150 hover:border-white/25 hover:text-white xl:inline-flex"
+            <div className="hidden items-center gap-2 sm:inline-flex">
+              <button
+                type="button"
+                onClick={toggleTestnetMode}
+                aria-pressed={testnetMode}
+                className={`rounded-lg border px-2.5 py-1 font-mono text-xs transition-colors duration-150 ${
+                  testnetMode
+                    ? "border-white bg-white font-medium text-black hover:bg-white/90"
+                    : "border-white/15 bg-black/30 text-secondary backdrop-blur-sm hover:border-white/35 hover:text-white"
+                }`}
               >
-                <span>Testnet</span>
-                <span className="text-white/20">/</span>
-                <span>{shortAddr(CONTRACT_ID)}</span>
-                <ExternalLink strokeWidth={1.5} className="h-3.5 w-3.5 text-muted" />
-              </a>
-            )}
+                {testnetMode ? "Testnet: On" : "Testnet"}
+              </button>
+
+              {testnetMode && CONTRACT_ID && (
+                <a
+                  href={stellarExpertContractUrl(CONTRACT_ID)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Stellar Testnet Protocol 30 Contract: ${CONTRACT_ID}`}
+                  className="hidden items-center gap-2 rounded-lg border border-white/[0.12] bg-black/30 px-2.5 py-1 font-mono text-xs text-secondary backdrop-blur-sm transition-colors duration-150 hover:border-white/25 hover:text-white xl:inline-flex"
+                >
+                  <span>{shortAddr(CONTRACT_ID)}</span>
+                  <ExternalLink
+                    strokeWidth={1.5}
+                    className="h-3.5 w-3.5 text-muted"
+                  />
+                </a>
+              )}
+            </div>
           </div>
 
           {/* Center: Sentence-Case Nav Links */}
@@ -238,7 +256,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               })}
             </nav>
 
-            <div className="mt-4 border-t border-white/[0.08] pt-4">
+            <div className="mt-4 space-y-3 border-t border-white/[0.08] pt-4">
+              <button
+                type="button"
+                onClick={toggleTestnetMode}
+                aria-pressed={testnetMode}
+                className={`flex h-10 w-full items-center justify-center rounded-lg border font-mono text-xs transition-colors duration-150 ${
+                  testnetMode
+                    ? "border-white bg-white font-medium text-black"
+                    : "border-white/15 bg-surface text-secondary"
+                }`}
+              >
+                {testnetMode ? "Testnet: On (tap to exit)" : "View Testnet mode"}
+              </button>
               {address ? (
                 <div className="flex items-center justify-between rounded-xl border border-white/10 bg-surface px-3 py-2.5">
                   <div className="flex items-center gap-2">
