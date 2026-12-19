@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Plus, X, Check, ShieldCheck } from "lucide-react";
+import { ChevronRight, Plus, X, Check } from "lucide-react";
 import { StrKey } from "@stellar/stellar-sdk";
 import { useWallet } from "@/components/WalletContext";
 import { shortAddr } from "@/components/AppShell";
@@ -275,8 +275,7 @@ export default function CreateSplitPage() {
           Create split
         </h1>
         <p className="mt-2 text-sm text-secondary">
-          Set who gets paid and deploy one free, memo-less{" "}
-          <span className="font-mono text-white">W...</span> payment address
+          Set who gets paid and deploy one free, memo-less smart payment address
         </p>
       </div>
 
@@ -286,7 +285,7 @@ export default function CreateSplitPage() {
         className="grid items-start gap-6 lg:grid-cols-12"
       >
         {/* Left: Structured Form */}
-        <div className="space-y-6 rounded-2xl border border-white/[0.09] bg-surface p-6 lg:col-span-7">
+        <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-surface p-6 lg:col-span-7">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <label
@@ -347,7 +346,7 @@ export default function CreateSplitPage() {
                 }}
                 className={`rounded-xl border p-4 text-left transition-colors duration-150 ${
                   mode === "Split"
-                    ? "border-white/40 bg-elevated"
+                    ? "border-white/35 bg-elevated"
                     : "border-white/[0.08] bg-paper hover:border-white/20"
                 }`}
               >
@@ -366,7 +365,7 @@ export default function CreateSplitPage() {
                 }}
                 className={`rounded-xl border p-4 text-left transition-colors duration-150 ${
                   mode === "Waterfall"
-                    ? "border-white/40 bg-elevated"
+                    ? "border-white/35 bg-elevated"
                     : "border-white/[0.08] bg-paper hover:border-white/20"
                 }`}
               >
@@ -379,11 +378,11 @@ export default function CreateSplitPage() {
           </div>
 
           {mode === "Waterfall" && (
-            <div className="rounded-xl border border-white/10 bg-paper p-4">
-              <div className="font-mono text-xs text-white">
-                Priority 1 · Paid first until cap is met
+            <div className="rounded-xl border border-white/[0.08] bg-paper p-4">
+              <div className="text-xs font-medium text-white">
+                Priority 1 — paid first until cap is met
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="wf-primary"
@@ -400,7 +399,7 @@ export default function CreateSplitPage() {
                       clearErr();
                       setWfPrimary(e.target.value);
                     }}
-                    className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-surface px-3 font-mono text-xs text-white placeholder:text-muted focus:border-white focus:outline-none"
+                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-surface px-3 font-mono text-xs text-white placeholder:text-muted focus:border-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -423,7 +422,7 @@ export default function CreateSplitPage() {
                         setWfCap(e.target.value);
                       }
                     }}
-                    className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-surface px-3 text-right font-mono text-xs font-medium tabular-nums text-white focus:border-white focus:outline-none"
+                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-surface px-3 text-right font-mono text-xs font-medium tabular-nums text-white focus:border-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -457,11 +456,8 @@ export default function CreateSplitPage() {
               {rows.map((row, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-paper p-3"
+                  className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-paper px-4 py-3"
                 >
-                  <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-elevated font-mono text-xs font-medium text-white sm:flex">
-                    {(row.label || String(idx + 1)).slice(0, 1).toUpperCase()}
-                  </span>
                   <div className="min-w-0 flex-1 space-y-1">
                     <input
                       type="text"
@@ -483,8 +479,8 @@ export default function CreateSplitPage() {
                     />
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <div className="flex h-9 items-center rounded-lg border border-white/10 bg-surface px-2.5 focus-within:border-white">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex h-9 items-center rounded-lg border border-white/10 bg-surface px-3 focus-within:border-white">
                       <input
                         type="number"
                         min="0"
@@ -502,7 +498,7 @@ export default function CreateSplitPage() {
                         aria-label="Share percentage"
                         className="w-12 bg-transparent text-right font-mono text-sm font-medium tabular-nums text-white focus:outline-none"
                       />
-                      <span className="ml-0.5 font-mono text-xs text-muted">
+                      <span className="ml-1 font-mono text-xs text-muted">
                         %
                       </span>
                     </div>
@@ -511,7 +507,7 @@ export default function CreateSplitPage() {
                         type="button"
                         onClick={() => removeRecipient(idx)}
                         aria-label="Remove recipient"
-                        className="rounded-lg p-1.5 text-muted transition-colors hover:bg-white/[0.06] hover:text-stellar-alert"
+                        className="rounded-lg p-2 text-muted transition-colors hover:bg-white/[0.06] hover:text-white"
                       >
                         <X strokeWidth={1.5} className="h-4 w-4" />
                       </button>
@@ -526,7 +522,7 @@ export default function CreateSplitPage() {
                 type="button"
                 onClick={addRecipient}
                 disabled={rows.length >= 10}
-                className="craft-btn inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-paper px-3 text-xs font-medium text-white hover:border-white/25 disabled:opacity-40"
+                className="craft-btn inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-paper px-3 text-xs font-medium text-white hover:border-white/25 disabled:opacity-40"
               >
                 <Plus strokeWidth={1.5} className="h-4 w-4 text-secondary" />
                 Add recipient
@@ -534,7 +530,7 @@ export default function CreateSplitPage() {
 
               <span
                 className={`inline-flex items-center gap-1.5 font-mono text-xs tabular-nums ${
-                  is100 ? "text-verified" : "text-amber-400"
+                  is100 ? "text-white" : "text-amber-300"
                 }`}
               >
                 {is100 && <Check strokeWidth={1.5} className="h-4 w-4" />}
@@ -549,7 +545,7 @@ export default function CreateSplitPage() {
               onClick={() => setShowGuards(!showGuards)}
               className="flex w-full items-center justify-between text-xs font-medium text-secondary transition-colors hover:text-white"
             >
-              <span>Optional on-chain guards (minimum payment, deadline)</span>
+              <span>Optional guards (minimum payment, expiration)</span>
               <ChevronRight
                 strokeWidth={1.5}
                 className={`h-4 w-4 transition-transform duration-150 ${
@@ -558,7 +554,7 @@ export default function CreateSplitPage() {
               />
             </button>
             {showGuards && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="min-payment"
@@ -579,7 +575,7 @@ export default function CreateSplitPage() {
                         setMinAmount(e.target.value);
                       }
                     }}
-                    className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs tabular-nums text-white placeholder:text-muted focus:border-white focus:outline-none"
+                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs tabular-nums text-white placeholder:text-muted focus:border-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -603,7 +599,7 @@ export default function CreateSplitPage() {
                         setDeadlineHours(e.target.value);
                       }
                     }}
-                    className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs tabular-nums text-white placeholder:text-muted focus:border-white focus:outline-none"
+                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs tabular-nums text-white placeholder:text-muted focus:border-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -638,31 +634,23 @@ export default function CreateSplitPage() {
           </button>
         </div>
 
-        {/* Right: Live Payout Preview */}
-        <aside className="rounded-2xl border border-white/[0.09] bg-surface p-6 lg:sticky lg:top-20 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-secondary">
-              Live payout preview
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-verified">
-              <ShieldCheck strokeWidth={1.5} className="h-4 w-4" />
-              Immutable
-            </span>
-          </div>
+        {/* Right: Payout Breakdown */}
+        <aside className="rounded-2xl border border-white/[0.08] bg-surface p-6 lg:sticky lg:top-8 lg:col-span-5">
+          {title.trim() && (
+            <div className="mb-4 font-serif text-xl font-normal tracking-[-0.02em] text-white">
+              {title.trim()}
+            </div>
+          )}
 
-          <div className="mt-3 font-serif text-xl font-normal tracking-[-0.02em] text-white">
-            {title.trim() || `Untitled ${mode}`}
-          </div>
-
-          <div className="mt-3 flex items-center justify-between text-xs text-secondary">
+          <div className="flex items-center justify-between text-xs text-secondary">
             <span>Sample inflow</span>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               {[100, 1000].map((v) => (
                 <button
                   type="button"
                   key={v}
                   onClick={() => setPreviewSample(v)}
-                  className={`rounded-md border px-2.5 py-1 font-mono text-xs tabular-nums transition-colors duration-150 ${
+                  className={`rounded-lg border px-3 py-1 font-mono text-xs tabular-nums transition-colors duration-150 ${
                     previewSample === v
                       ? "border-white bg-white font-medium text-black"
                       : "border-white/10 bg-paper text-secondary hover:text-white"
@@ -769,11 +757,11 @@ export default function CreateSplitPage() {
             </div>
             <div className="flex justify-between">
               <span>Deposit address</span>
-              <span className="text-white">Free W-address (no memo)</span>
+              <span className="text-white">Smart address (no memo)</span>
             </div>
             <div className="flex justify-between">
-              <span>Missing trustline</span>
-              <span className="text-verified">Saved to Claimable vault</span>
+              <span>Unready wallet fallback</span>
+              <span className="text-white">Held safely in contract</span>
             </div>
           </div>
         </aside>

@@ -179,7 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 prefetch={false}
                 className="craft-btn hidden h-10 items-center gap-2.5 rounded-full bg-white pl-5 pr-1.5 text-sm font-medium text-black hover:bg-white/90 sm:inline-flex"
               >
-                <span>Start building</span>
+                <span>Create</span>
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black text-white">
                   <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
                 </span>
