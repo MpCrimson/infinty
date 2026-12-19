@@ -680,7 +680,7 @@ fn sign_stray(
 
 fn make_muxed_contract(env: &Env, contract: &Address, id: u64) -> MuxedAddress {
     use soroban_sdk::{xdr, TryFromVal};
-    let sc_val = xdr::ScVal::try_from(contract).unwrap();
+    let sc_val = xdr::ScVal::from(contract);
     let contract_id = match sc_val {
         xdr::ScVal::Address(xdr::ScAddress::Contract(cid)) => cid,
         _ => panic!("expected contract address"),
