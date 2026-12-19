@@ -206,6 +206,55 @@
   animation: vaultRedirect 3.6s linear infinite;
 }
 
+/* Orbital geometry keyframes for landing feature diagrams */
+@keyframes orbitSpinCw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinCcw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes orbitPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+.anim-orbit-cw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbitSpinCw 38s linear infinite;
+}
+
+.anim-orbit-ccw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbitSpinCcw 46s linear infinite;
+}
+
+.anim-orbit-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbitPulse 4.2s ease-in-out infinite;
+}
+
 .craft-btn {
   transition: background-color 150ms var(--ease-out-craft),
     border-color 150ms var(--ease-out-craft),
@@ -226,7 +275,10 @@
   .anim-waterfall-overflow,
   .anim-bar-fill,
   .anim-stray-dot,
-  .anim-vault-branch {
+  .anim-vault-branch,
+  .anim-orbit-cw,
+  .anim-orbit-ccw,
+  .anim-orbit-pulse {
     animation: none !important;
     stroke-dasharray: none;
     transform: none;
