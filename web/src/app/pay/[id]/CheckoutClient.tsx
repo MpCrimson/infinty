@@ -17,9 +17,11 @@ import {
   depositAndRouteOnChain,
   fetchRoute,
   fromStroops,
+  isAllowlistedAsset,
   isValidAmountInput,
   loadLocalRouteMeta,
   sendDirectMuxedOnChain,
+  shareRouteHref,
   stellarExpertContractUrl,
   stellarExpertTxUrl,
   sweepMuxedOnChain,
@@ -58,10 +60,11 @@ export default function CheckoutClient() {
   const [sweepTx, setSweepTx] = useState<string | null>(null);
   const [directError, setDirectError] = useState<string | null>(null);
 
-  const meta = Number.isInteger(muxId) && muxId > 0 ? loadLocalRouteMeta(muxId) : null;
+  const meta =
+    Number.isSafeInteger(muxId) && muxId > 0 ? loadLocalRouteMeta(muxId) : null;
 
   const reloadRoute = async (isRefresh = false, isCancelled?: () => boolean) => {
-    if (!Number.isInteger(muxId) || muxId <= 0) {
+    if (!Number.isSafeInteger(muxId) || muxId <= 0) {
       if (!isCancelled?.()) {
         setRoute(null);
         setLoading(false);
@@ -166,6 +169,7 @@ export default function CheckoutClient() {
   }
 
   const assetCode = assetCodeForToken(route.token);
+  const isTrustedAsset = isAllowlistedAsset(route.token);
   const amountSyntaxOk = isValidAmountInput(amount);
   const amountStroops = amountSyntaxOk ? toStroops(amount) : 0n;
   const displayAmount = fromStroops(amountStroops);
@@ -228,6 +232,12 @@ export default function CheckoutClient() {
   const handlePayAtomic = async () => {
     setAtomicError(null);
     setLastTx(null);
+    if (!isTrustedAsset) {
+      setAtomicError(
+        "Unverified custom token contract blocked on hosted checkout."
+      );
+      return;
+    }
     if (!address) {
       openWalletModal();
       return;
@@ -258,6 +268,12 @@ export default function CheckoutClient() {
   const handleSendDirectW = async () => {
     setDirectError(null);
     setSweepTx(null);
+    if (!isTrustedAsset) {
+      setDirectError(
+        "Unverified custom token contract blocked on hosted checkout."
+      );
+      return;
+    }
     if (!address) {
       openWalletModal();
       return;
@@ -288,6 +304,12 @@ export default function CheckoutClient() {
   const handleSweep = async () => {
     setDirectError(null);
     setSweepTx(null);
+    if (!isTrustedAsset) {
+      setDirectError(
+        "Unverified custom token contract blocked on hosted checkout."
+      );
+      return;
+    }
     if (!address) {
       openWalletModal();
       return;
@@ -322,16 +344,24 @@ export default function CheckoutClient() {
     <div className="space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs text-verified">
+          <div
+            className={`inline-flex items-center gap-1.5 text-xs ${
+              isTrustedAsset ? "text-verified" : "text-amber-300"
+            }`}
+          >
             <ShieldCheck strokeWidth={1.5} className="h-4 w-4" />
-            <span>Verified on-chain · Immutable rule</span>
+            <span>
+              {isTrustedAsset
+                ? "Verified on-chain · Immutable rule"
+                : "Unverified custom token contract · Checkout blocked"}
+            </span>
           </div>
           <h1 className="mt-2 font-serif text-4xl font-normal tracking-[-0.03em] text-white">
             {meta?.title || `${route.kind.type} #${route.id}`}
           </h1>
         </div>
         <Link
-          href={`/share/${route.id}`}
+          href={shareRouteHref(route.id)}
           prefetch={false}
           className="craft-btn inline-flex h-10 items-center rounded-lg border border-white/10 bg-surface px-4 text-xs font-medium text-white hover:border-white/25"
         >
@@ -542,6 +572,19 @@ export default function CheckoutClient() {
             )}
           </div>
 
+          {!isTrustedAsset && (
+            <div
+              role="alert"
+              className="mt-4 rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs leading-relaxed text-amber-200"
+            >
+              This route references an unverified token contract (
+              <span className="font-mono">{shortAddr(route.token)}</span>). To
+              protect your wallet from malicious token sub-invocations, hosted
+              checkout only permits standard XLM and USDC Stellar Asset
+              Contracts.
+            </div>
+          )}
+
           {isExpired && (
             <div className="mt-4 rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
               This route expired on{" "}
@@ -561,7 +604,12 @@ export default function CheckoutClient() {
               )}
 
               <button
-                disabled={paying || isExpired || (!!address && !isAmountValid)}
+                disabled={
+                  !isTrustedAsset ||
+                  paying ||
+                  isExpired ||
+                  (!!address && !isAmountValid)
+                }
                 onClick={handlePayAtomic}
                 className="craft-btn h-12 w-full rounded-full bg-white text-sm font-medium text-black hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -691,6 +739,7 @@ export default function CheckoutClient() {
                       <button
                         type="button"
                         disabled={
+                          !isTrustedAsset ||
                           sendingDirect ||
                           sweeping ||
                           (!!address && amountStroops <= 0n)
@@ -724,6 +773,7 @@ export default function CheckoutClient() {
                       <button
                         type="button"
                         disabled={
+                          !isTrustedAsset ||
                           sweeping ||
                           sendingDirect ||
                           (!!address && !isDirectHashValid)

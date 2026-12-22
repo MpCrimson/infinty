@@ -703,9 +703,10 @@ export default function CreateSplitPage() {
                   <div
                     key={i}
                     style={{
-                      width: `${
+                      width: `${Math.max(
+                        0,
                         Number(((previewRowStroops[i] ?? 0n) * 10_000n) / previewSampleStroops) / 100
-                      }%`,
+                      )}%`,
                     }}
                     className={BAR_COLORS[(i + 1) % BAR_COLORS.length]}
                   />

@@ -135,6 +135,7 @@ export function FeatureStorySections() {
   const wfOverflow = Math.max(0, wfAmount - WF_CAP);
   const wfArtist = wfOverflow * 0.8;
   const wfStudio = wfOverflow * 0.2;
+  const wfCapFull = wfAmount >= WF_CAP;
   const wfCapReached = wfOverflow > 0;
   const wfFillRatio = Math.min(1, wfAmount / WF_CAP);
 
@@ -1094,10 +1095,10 @@ export function FeatureStorySections() {
                 y="160"
                 textAnchor="middle"
                 fontSize="9.5"
-                fill={wfCapReached ? "#FDDA24" : "#A1A1AA"}
+                fill={wfCapFull ? "#FDDA24" : "#A1A1AA"}
                 fontFamily="var(--font-mono), monospace"
               >
-                {wfCapReached ? "Cap full · 100%" : `of $${WF_CAP} cap`}
+                {wfCapFull ? "Cap full · 100%" : `of $${WF_CAP} cap`}
               </text>
 
               {/* Tangential Escape Orbits (Overflow -> Artist & Studio) */}

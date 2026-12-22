@@ -326,24 +326,29 @@ export async function POST(req: NextRequest) {
   }
 
   let body: {
-    mode?: "sweep" | "stray";
-    txHash?: string;
-    muxId?: number | string;
-    token?: string;
-    eventIndex?: number;
+    mode?: unknown;
+    txHash?: unknown;
+    muxId?: unknown;
+    token?: unknown;
+    eventIndex?: unknown;
   };
   try {
     const rawBody = await req.text();
     if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
       return NextResponse.json({ error: "Request body too large" }, { status: 413 });
     }
-    body = JSON.parse(rawBody);
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "JSON body must be an object" }, { status: 400 });
+    }
+    body = parsed as typeof body;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const mode = body.mode === "stray" ? "stray" : "sweep";
-  const txHash = (body.txHash || "").trim().toLowerCase();
+  const txHash =
+    typeof body.txHash === "string" ? body.txHash.trim().toLowerCase() : "";
   const muxId = parseMuxId(body.muxId, mode === "stray");
   if (!/^[0-9a-f]{64}$/.test(txHash) || muxId === null) {
     return NextResponse.json(
@@ -353,7 +358,7 @@ export async function POST(req: NextRequest) {
   }
 
   const requestedEventIndex =
-    body.eventIndex !== undefined &&
+    typeof body.eventIndex === "number" &&
     Number.isInteger(body.eventIndex) &&
     body.eventIndex >= 0
       ? body.eventIndex
@@ -414,7 +419,7 @@ export async function POST(req: NextRequest) {
     }
     targetToken = route.token;
   } else {
-    const reqToken = (body.token || "").trim();
+    const reqToken = typeof body.token === "string" ? body.token.trim() : "";
     if (!StrKey.isValidContract(reqToken)) {
       return NextResponse.json(
         { error: "Valid token contract ID (C...) required for stray refund" },

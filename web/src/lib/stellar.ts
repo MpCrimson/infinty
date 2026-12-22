@@ -60,6 +60,10 @@ export const ASSET_OPTIONS = [
   { code: "USDC", label: "USDC (Testnet SAC)", sacId: USDC_SAC_ID, decimals: 7 },
 ] as const;
 
+export function isAllowlistedAsset(tokenAddress: string): boolean {
+  return tokenAddress === XLM_SAC_ID || tokenAddress === USDC_SAC_ID;
+}
+
 export function assetCodeForToken(tokenAddress: string): string {
   if (tokenAddress === XLM_SAC_ID) return "XLM";
   if (tokenAddress === USDC_SAC_ID) return "USDC";
@@ -192,7 +196,8 @@ export function toStroops(amountStr: string): bigint {
 
 /**
  * Exact BigInt share math matching contracts/mux_route/src/lib.rs:
- * floor(amount * bps / 10_000) with remainder dust assigned to index 0.
+ * floor(amount * bps / 10_000) with remainder dust assigned to index 0
+ * strictly when bps sum to 10_000 (prevents inflated/negative previews while editing).
  */
 export function computeSplitStroops(
   amountStroops: bigint,
@@ -201,9 +206,15 @@ export function computeSplitStroops(
   if (amountStroops <= 0n || bpsList.length === 0) {
     return bpsList.map(() => 0n);
   }
-  const payouts = bpsList.map((bps) => (amountStroops * BigInt(bps)) / 10_000n);
-  const allocated = payouts.reduce((acc, v) => acc + v, 0n);
-  payouts[0] += amountStroops - allocated;
+  const payouts = bpsList.map((bps) =>
+    bps > 0 ? (amountStroops * BigInt(bps)) / 10_000n : 0n
+  );
+  const bpsSum = bpsList.reduce((acc, b) => acc + (b > 0 ? b : 0), 0);
+  if (bpsSum === 10_000) {
+    const allocated = payouts.reduce((acc, v) => acc + v, 0n);
+    const dust = amountStroops - allocated;
+    if (dust > 0n) payouts[0] += dust;
+  }
   return payouts;
 }
 
@@ -739,7 +750,8 @@ export async function fetchRecentPayouts(
   const allEvents: rpc.Api.EventResponse[] = [];
   let cursor: string | undefined;
 
-  for (let page = 0; page < 10; page++) {
+  // Soroban RPC scans ~10,000 ledgers per getEvents page and advances cursor even on empty slices.
+  for (let page = 0; page < 14; page++) {
     const req: rpc.Api.GetEventsRequest = cursor
       ? {
           cursor,
@@ -754,7 +766,7 @@ export async function fetchRecentPayouts(
     const res = await server.getEvents(req);
     const batch = res.events || [];
     allEvents.push(...batch);
-    if (batch.length < 100 || !res.cursor) break;
+    if (!res.cursor || res.cursor === cursor) break;
     cursor = res.cursor;
   }
 
