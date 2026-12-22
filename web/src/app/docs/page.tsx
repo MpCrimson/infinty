@@ -10,32 +10,32 @@ export const metadata: Metadata = {
 
 const ENTRYPOINTS = [
   {
-    fn: "create_split(creator, token, recipients, min_amount, deadline_ts) -> u64",
-    desc: "Registers an immutable 1-10 recipient percentage split (10,000 bps) and returns its mux_id for W... encoding.",
-  },
-  {
-    fn: "create_waterfall(creator, token, priority, cap, overflow, min_amount, deadline_ts) -> u64",
-    desc: "Registers an immutable priority recoupment cap followed by automatic overflow percentage splits.",
+    fn: "create_route(owner, token, kind: Split | Waterfall, min_amount, deadline_ts) -> u64",
+    desc: "Registers an immutable 1-10 recipient percentage split (10,000 bps) or priority waterfall pinned to one token SAC and returns its mux_id for W... encoding.",
   },
   {
     fn: "deposit_to_muxed(from, to: MuxedAddress, amount)",
-    desc: "Path A (100% trustless): verifies to.address() == current contract, parses to.id() in Rust, and routes funds atomically.",
+    desc: "Path A (100% trustless): verifies to.address() == current contract, parses to.id() natively in Rust, checks exact received delta, and routes funds atomically.",
   },
   {
-    fn: "sweep_muxed(tx_hash, event_index, tx_ledger, tx_ts, mux_id, token, amount, expiry, sig)",
-    desc: "Path B: routes direct external W... transfers using an Ed25519 attestation verified against canonical Stellar RPC events.",
+    fn: "deposit_and_route(from, mux_id, amount)",
+    desc: "Path A companion entrypoint accepting an explicit u64 mux_id with identical atomic routing and fee-on-transfer protection.",
   },
   {
-    fn: "refund_stray(tx_hash, event_index, tx_ledger, tx_ts, mux_id, token, sender, amount, expiry, sig)",
-    desc: "Bounces funds sent to unused W... IDs, wrong tokens, or pre-creation ledgers back to the original sender.",
+    fn: "sweep_muxed(tx_hash, event_index, tx_ledger, tx_ts, mux_id, from, amount, expiry_ts, sig)",
+    desc: "Path B: routes direct external W... transfers within 30 days using an Ed25519 attestation verified against canonical Stellar RPC events.",
+  },
+  {
+    fn: "refund_stray(tx_hash, event_index, tx_ledger, token, mux_id, from, amount, expiry_ts, sig)",
+    desc: "Bounces funds sent to unused W... IDs, wrong tokens, or pre-creation ledgers back to the original sender within 30 days.",
   },
   {
     fn: "claim(recipient, token) -> i128",
     desc: "Lets any recipient withdraw funds held in the Push-DoS fallback Claimable vault once their trustline is active.",
   },
   {
-    fn: "get_route(mux_id) / get_claimable(addr, token) / next_id()",
-    desc: "Read-only contract inspection entrypoints queried directly by the frontend over Stellar RPC.",
+    fn: "get_route(mux_id) / get_route_count() / get_claimable(addr, token) / is_event_swept(tx_hash, token, event_index)",
+    desc: "Read-only contract inspection entrypoints queried directly by the frontend and verifier over Stellar RPC.",
   },
 ];
 
@@ -93,8 +93,9 @@ export default function DocsPage() {
           Before Stellar Protocol 30 (CAP-84), splitting revenue across teams,
           creators, or investors required either deploying a separate smart
           contract per split or asking payers to type an error-prone Memo.
-          MuxRoute deploys one audited Soroban contract and encodes each route
-          ID directly inside a native Protocol 30 muxed contract address (
+          MuxRoute deploys one self-tested Soroban contract (18 adversarial Rust
+          tests) and encodes each route ID directly inside a native Protocol 30
+          muxed contract address (
           <code className="font-mono text-white">W...</code>).
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -116,11 +117,12 @@ export default function DocsPage() {
           </div>
           <div className="rounded-2xl border border-white/10 bg-surface p-5">
             <h3 className="text-sm font-medium text-white">
-              Non-custodial &amp; database-free
+              Database-free &amp; atomic
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-secondary">
               All routing rules live permanently in Soroban Persistent storage;
-              the UI reads live state straight from Stellar RPC.
+              Path A holds zero balance between transactions while Path B holds
+              direct sends briefly until swept or refunded within 30 days.
             </p>
           </div>
         </div>

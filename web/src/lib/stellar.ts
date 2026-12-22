@@ -16,6 +16,22 @@ export const STELLAR_NETWORK = (
 
 export const IS_TESTNET = STELLAR_NETWORK === "TESTNET";
 
+export const IS_STATIC_EXPORT =
+  process.env.NEXT_PUBLIC_STATIC_EXPORT === "1";
+
+export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+export function payRouteHref(muxId: number | string): string {
+  return IS_STATIC_EXPORT ? `/pay?id=${muxId}` : `/pay/${muxId}`;
+}
+
+export function shareRouteHref(muxId: number | string, tx?: string): string {
+  if (IS_STATIC_EXPORT) {
+    return tx ? `/share?id=${muxId}&tx=${encodeURIComponent(tx)}` : `/share?id=${muxId}`;
+  }
+  return tx ? `/share/${muxId}?tx=${encodeURIComponent(tx)}` : `/share/${muxId}`;
+}
+
 export const NETWORK_PASSPHRASE = (() => {
   if (STELLAR_NETWORK === "TESTNET") return Networks.TESTNET;
   if (STELLAR_NETWORK === "PUBLIC" || STELLAR_NETWORK === "MAINNET") {
@@ -63,6 +79,9 @@ export function encodeMuxedContractAddress(
   muxId: bigint | number | string
 ): string {
   const idBig = BigInt(muxId);
+  if (idBig < 0n || idBig > 0xffffffffffffffffn) {
+    throw new RangeError("muxId must fit in u64 (0..=2^64-1)");
+  }
   const rawContract = Buffer.from(StrKey.decodeContract(contractId));
   const idBuf = Buffer.alloc(8);
   idBuf.writeBigUInt64BE(idBig, 0);
@@ -100,10 +119,13 @@ export function muxedContractScVal(
       const muxedCtor = (
         xdr as unknown as Record<string, new (args: unknown) => unknown>
       ).MuxedContract;
+      const contractIdCtor = (
+        xdr as unknown as Record<string, new (v: Buffer) => unknown>
+      ).ContractId;
       if (muxedCtor) {
         const muxed = new muxedCtor({
-          contractId: rawContract,
-          id: xdr.Uint64.fromString(BigInt(muxId).toString()),
+          contractId: contractIdCtor ? new contractIdCtor(rawContract) : rawContract,
+          id: BigInt(muxId),
         });
         return xdr.ScVal.scvAddress(fn(muxed));
       }
@@ -151,9 +173,12 @@ function base32Encode(buf: Buffer): string {
 }
 
 const AMOUNT_RE = /^(?:\d+(?:\.\d{0,7})?|\.\d{1,7})$/;
+const MAX_I128 = (1n << 127n) - 1n;
 
 export function isValidAmountInput(amountStr: string): boolean {
-  return AMOUNT_RE.test(amountStr.trim());
+  const clean = amountStr.trim();
+  if (!AMOUNT_RE.test(clean)) return false;
+  return toStroops(clean) <= MAX_I128;
 }
 
 export function toStroops(amountStr: string): bigint {
@@ -163,6 +188,40 @@ export function toStroops(amountStr: string): bigint {
   const whole = wholeRaw || "0";
   const padded = (frac + "0000000").slice(0, 7);
   return BigInt(whole) * 10_000_000n + BigInt(padded);
+}
+
+/**
+ * Exact BigInt share math matching contracts/mux_route/src/lib.rs:
+ * floor(amount * bps / 10_000) with remainder dust assigned to index 0.
+ */
+export function computeSplitStroops(
+  amountStroops: bigint,
+  bpsList: number[]
+): bigint[] {
+  if (amountStroops <= 0n || bpsList.length === 0) {
+    return bpsList.map(() => 0n);
+  }
+  const payouts = bpsList.map((bps) => (amountStroops * BigInt(bps)) / 10_000n);
+  const allocated = payouts.reduce((acc, v) => acc + v, 0n);
+  payouts[0] += amountStroops - allocated;
+  return payouts;
+}
+
+export function computeWaterfallStroops(
+  amountStroops: bigint,
+  remainingCapStroops: bigint,
+  overflowBps: number[]
+): { primary: bigint; overflow: bigint[] } {
+  if (amountStroops <= 0n) {
+    return { primary: 0n, overflow: overflowBps.map(() => 0n) };
+  }
+  const cap = remainingCapStroops > 0n ? remainingCapStroops : 0n;
+  const primary = amountStroops < cap ? amountStroops : cap;
+  const overflowPool = amountStroops - primary;
+  return {
+    primary,
+    overflow: computeSplitStroops(overflowPool, overflowBps),
+  };
 }
 
 export function fromStroops(stroops: bigint | string | number): string {
@@ -241,9 +300,12 @@ const READ_SOURCE =
 
 async function simulateRead(
   method: string,
-  args: xdr.ScVal[]
+  args: xdr.ScVal[],
+  allowRouteNotFound = false
 ): Promise<xdr.ScVal | null> {
-  if (!CONTRACT_ID) return null;
+  if (!CONTRACT_ID) {
+    throw new Error("MuxRoute contract ID is not configured.");
+  }
   const server = getRpcServer();
   const contract = new Contract(CONTRACT_ID);
   const dummyAccount = {
@@ -260,8 +322,14 @@ async function simulateRead(
     .build();
 
   const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim) || !sim.result) {
-    return null;
+  if (rpc.Api.isSimulationError(sim)) {
+    if (allowRouteNotFound && /Error\(Contract,\s*#7\)/.test(sim.error || "")) {
+      return null;
+    }
+    throw formatContractError(new Error(sim.error || "Stellar RPC simulation failed"));
+  }
+  if (!sim.result) {
+    throw new Error("Stellar RPC returned an empty simulation result.");
   }
   return sim.result.retval;
 }
@@ -273,9 +341,11 @@ export async function fetchRouteCount(): Promise<number> {
 }
 
 export async function fetchRoute(muxId: number): Promise<ParsedRoute | null> {
-  const retval = await simulateRead("get_route", [
-    nativeToScVal(BigInt(muxId), { type: "u64" }),
-  ]);
+  const retval = await simulateRead(
+    "get_route",
+    [nativeToScVal(BigInt(muxId), { type: "u64" })],
+    true
+  );
   if (!retval) return null;
   const raw = scValToNative(retval) as Record<string, unknown>;
   const kindTuple = raw.kind as [string, unknown];
@@ -404,11 +474,22 @@ async function submitContractCall(
   if (sendRes.status === "TRY_AGAIN_LATER") {
     throw new Error("Stellar RPC is busy (TRY_AGAIN_LATER). Please retry.");
   }
+  if (sendRes.status === "DUPLICATE") {
+    throw new Error(
+      `This transaction was already submitted (hash: ${sendRes.hash}). Check Stellar Expert before retrying.`
+    );
+  }
 
   const hash = sendRes.hash;
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 1500));
-    const txRes = await server.getTransaction(hash);
+    let txRes;
+    try {
+      txRes = await server.getTransaction(hash);
+    } catch {
+      // Retry on transient RPC poll blips so submitted txs are not falsely flagged as failed.
+      continue;
+    }
     if (txRes.status === "SUCCESS") {
       const returnVal = txRes.returnValue
         ? scValToNative(txRes.returnValue)
@@ -416,10 +497,14 @@ async function submitContractCall(
       return { txHash: hash, returnVal };
     }
     if (txRes.status === "FAILED") {
-      throw new Error(`Transaction failed on-chain (hash: ${hash})`);
+      throw formatContractError(
+        new Error(`Transaction failed on-chain (hash: ${hash})`)
+      );
     }
   }
-  throw new Error(`Timed out waiting for transaction ${hash}`);
+  throw new Error(
+    `Transaction ${hash} is still pending confirmation. Check Stellar Expert before retrying.`
+  );
 }
 
 interface AttestationPayload {
@@ -436,7 +521,7 @@ async function fetchAttestation(
   body: Record<string, unknown>,
   fallbackError: string
 ): Promise<AttestationPayload> {
-  const res = await fetch("/api/verify-muxed", {
+  const res = await fetch(`${BASE_PATH}/api/verify-muxed`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -545,7 +630,15 @@ export async function createRouteOnChain(params: {
     ]
   );
 
+  if (res.returnVal === null || res.returnVal === undefined) {
+    throw new Error(
+      `Route created (tx ${res.txHash}) but RPC omitted the returned route ID. Open My Splits to view it.`
+    );
+  }
   const muxId = Number(res.returnVal);
+  if (!Number.isSafeInteger(muxId) || muxId <= 0) {
+    throw new Error(`Unexpected route ID returned from contract: ${String(res.returnVal)}`);
+  }
   return {
     muxId,
     txHash: res.txHash,
@@ -614,7 +707,7 @@ export async function refundStrayOnChain(params: {
 
 export interface OnChainPayoutEvent {
   kind: "routed" | "refunded" | "stray_refunded";
-  muxId: number;
+  muxId: string;
   from: string;
   token: string;
   amount: bigint;
@@ -627,86 +720,94 @@ export async function fetchRecentPayouts(
   limit = 15
 ): Promise<OnChainPayoutEvent[]> {
   if (!CONTRACT_ID) return [];
+  const server = getRpcServer();
+  let startLedger: number;
   try {
-    const server = getRpcServer();
-    const latest = await server.getLatestLedger();
-    // Stay inside RPC retention and paginate with cursor so >100 contract events never hide latest payouts.
-    const startLedger = Math.max(1, latest.sequence - 10_000);
-    const allEvents: rpc.Api.EventResponse[] = [];
-    let cursor: string | undefined;
-
-    for (let page = 0; page < 6; page++) {
-      const req: rpc.Api.GetEventsRequest = cursor
-        ? {
-            cursor,
-            filters: [{ type: "contract", contractIds: [CONTRACT_ID] }],
-            limit: 100,
-          }
-        : {
-            startLedger,
-            filters: [{ type: "contract", contractIds: [CONTRACT_ID] }],
-            limit: 100,
-          };
-      const res = await server.getEvents(req);
-      const batch = res.events || [];
-      allEvents.push(...batch);
-      if (batch.length < 100 || !res.cursor) break;
-      cursor = res.cursor;
-    }
-
-    const out: OnChainPayoutEvent[] = [];
-    for (const ev of allEvents) {
-      const txHash = (ev.txHash || "").toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(txHash)) continue;
-      try {
-        const topics = ev.topic.map((t) => scValToNative(t));
-        const name = String(topics[0] || "");
-        const muxId = Number(topics[1] || 0);
-        const val = scValToNative(ev.value) as Record<string, unknown>;
-        if (!val || typeof val !== "object") continue;
-
-        if (name === "payment_routed") {
-          out.push({
-            kind: "routed",
-            muxId,
-            from: String(val.from || ""),
-            token: String(val.token || ""),
-            amount: BigInt((val.amount as bigint) || 0n),
-            channel: String(val.channel || "direct"),
-            txHash,
-            ledger: ev.ledger,
-          });
-        } else if (name === "payment_refunded") {
-          out.push({
-            kind: "refunded",
-            muxId,
-            from: String(val.from || ""),
-            token: String(val.token || ""),
-            amount: BigInt((val.amount as bigint) || 0n),
-            channel: "refund",
-            txHash,
-            ledger: ev.ledger,
-          });
-        } else if (name === "stray_refunded") {
-          out.push({
-            kind: "stray_refunded",
-            muxId,
-            from: String(val.from || ""),
-            token: String(val.token || ""),
-            amount: BigInt((val.amount as bigint) || 0n),
-            channel: "stray",
-            txHash,
-            ledger: ev.ledger,
-          });
-        }
-      } catch {
-        continue;
-      }
-    }
-    return out.reverse().slice(0, limit);
+    const health = (await server.getHealth()) as {
+      oldestLedger?: number;
+      latestLedger?: number;
+    };
+    const latest = health.latestLedger ?? (await server.getLatestLedger()).sequence;
+    const oldest = health.oldestLedger ?? Math.max(1, latest - 10_000);
+    // Scan up to ~100,000 ledgers (~5.5 days) bounded inside RPC retention so live payouts stay visible.
+    startLedger = Math.max(oldest, latest - 100_000);
   } catch {
-    return [];
+    const latest = await server.getLatestLedger();
+    startLedger = Math.max(1, latest.sequence - 10_000);
   }
+
+  const allEvents: rpc.Api.EventResponse[] = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < 10; page++) {
+    const req: rpc.Api.GetEventsRequest = cursor
+      ? {
+          cursor,
+          filters: [{ type: "contract", contractIds: [CONTRACT_ID] }],
+          limit: 100,
+        }
+      : {
+          startLedger,
+          filters: [{ type: "contract", contractIds: [CONTRACT_ID] }],
+          limit: 100,
+        };
+    const res = await server.getEvents(req);
+    const batch = res.events || [];
+    allEvents.push(...batch);
+    if (batch.length < 100 || !res.cursor) break;
+    cursor = res.cursor;
+  }
+
+  const out: OnChainPayoutEvent[] = [];
+  for (const ev of allEvents) {
+    const txHash = (ev.txHash || "").toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(txHash)) continue;
+    try {
+      const topics = ev.topic.map((t) => scValToNative(t));
+      const name = String(topics[0] || "");
+      const muxId = topics[1] !== undefined && topics[1] !== null ? String(topics[1]) : "0";
+      const val = scValToNative(ev.value) as Record<string, unknown>;
+      if (!val || typeof val !== "object") continue;
+
+      if (name === "payment_routed") {
+        out.push({
+          kind: "routed",
+          muxId,
+          from: String(val.from || ""),
+          token: String(val.token || ""),
+          amount: BigInt((val.amount as bigint) || 0n),
+          channel: String(val.channel || "direct"),
+          txHash,
+          ledger: ev.ledger,
+        });
+      } else if (name === "payment_refunded") {
+        out.push({
+          kind: "refunded",
+          muxId,
+          from: String(val.from || ""),
+          token: String(val.token || ""),
+          amount: BigInt((val.amount as bigint) || 0n),
+          channel: "refund",
+          txHash,
+          ledger: ev.ledger,
+        });
+      } else if (name === "stray_refunded") {
+        out.push({
+          kind: "stray_refunded",
+          muxId,
+          from: String(val.from || ""),
+          token: String(val.token || ""),
+          amount: BigInt((val.amount as bigint) || 0n),
+          channel: "stray",
+          txHash,
+          ledger: ev.ledger,
+        });
+      }
+    } catch {
+      continue;
+    }
+  }
+  return out.reverse().slice(0, limit);
 }
 
 export async function sendDirectMuxedOnChain(params: {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, ShieldCheck, Zap, ExternalLink } from "lucide-react";
@@ -9,8 +9,11 @@ import { useWallet } from "@/components/WalletContext";
 import { safeCopyText, shortAddr } from "@/components/AppShell";
 import {
   CONTRACT_ID,
+  IS_STATIC_EXPORT,
   ParsedRoute,
   assetCodeForToken,
+  computeSplitStroops,
+  computeWaterfallStroops,
   depositAndRouteOnChain,
   fetchRoute,
   fromStroops,
@@ -32,7 +35,9 @@ const BAR_COLORS = [
 
 export default function CheckoutClient() {
   const params = useParams();
-  const muxId = Number(params?.id);
+  const searchParams = useSearchParams();
+  const rawId = params?.id ?? searchParams?.get("id") ?? "";
+  const muxId = Number(rawId);
   const { address, mode: walletMode, openWalletModal, signXdr } = useWallet();
 
   const [route, setRoute] = useState<ParsedRoute | null>(null);
@@ -53,18 +58,33 @@ export default function CheckoutClient() {
   const [sweepTx, setSweepTx] = useState<string | null>(null);
   const [directError, setDirectError] = useState<string | null>(null);
 
-  const meta = loadLocalRouteMeta(muxId);
+  const meta = Number.isInteger(muxId) && muxId > 0 ? loadLocalRouteMeta(muxId) : null;
 
-  const reloadRoute = async (isRefresh = false) => {
+  const reloadRoute = async (isRefresh = false, isCancelled?: () => boolean) => {
     if (!Number.isInteger(muxId) || muxId <= 0) {
-      setLoading(false);
+      if (!isCancelled?.()) {
+        setRoute(null);
+        setLoading(false);
+      }
       return;
     }
-    setLoadError(null);
+    if (!isRefresh && !isCancelled?.()) {
+      setLoading(true);
+      setRoute(null);
+      setStep(0);
+      setLastTx(null);
+      setAtomicError(null);
+      setDirectTxHash("");
+      setSweepTx(null);
+      setDirectError(null);
+    }
+    if (!isCancelled?.()) setLoadError(null);
     try {
       const r = await fetchRoute(muxId);
+      if (isCancelled?.()) return;
       setRoute((prev) => (r ? r : isRefresh ? prev : null));
     } catch (err) {
+      if (isCancelled?.()) return;
       if (!isRefresh) {
         setLoadError(
           err instanceof Error
@@ -73,12 +93,16 @@ export default function CheckoutClient() {
         );
       }
     } finally {
-      setLoading(false);
+      if (!isCancelled?.()) setLoading(false);
     }
   };
 
   useEffect(() => {
-    reloadRoute();
+    let cancelled = false;
+    reloadRoute(false, () => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [muxId]);
 
   if (loading) {
@@ -144,7 +168,6 @@ export default function CheckoutClient() {
   const assetCode = assetCodeForToken(route.token);
   const amountSyntaxOk = isValidAmountInput(amount);
   const amountStroops = amountSyntaxOk ? toStroops(amount) : 0n;
-  const numAmount = amountSyntaxOk ? Number(amountStroops) / 10_000_000 : 0;
   const displayAmount = fromStroops(amountStroops);
   const isAmountValid = amountStroops > 0n && amountStroops >= route.minAmount;
   const isDirectHashValid = /^[0-9a-f]{64}$/i.test(directTxHash.trim());
@@ -155,25 +178,31 @@ export default function CheckoutClient() {
     label: string;
     subtitle: string | null;
     pct?: number;
-    shareAmt: number;
+    shareStroops: bigint;
   }[] = [];
 
   if (route.kind.type === "Split") {
-    route.kind.shares.forEach((s) => {
+    const payouts = computeSplitStroops(
+      amountStroops,
+      route.kind.shares.map((s) => s.bps)
+    );
+    route.kind.shares.forEach((s, idx) => {
       const custom = meta?.labels?.[s.recipient];
       previewRows.push({
         label: custom || shortAddr(s.recipient),
         subtitle: custom ? shortAddr(s.recipient) : null,
         pct: s.bps / 100,
-        shareAmt: (numAmount * s.bps) / 10_000,
+        shareStroops: payouts[idx] ?? 0n,
       });
     });
   } else {
     const remainingCapStroops =
       route.kind.cap > route.kind.paid ? route.kind.cap - route.kind.paid : 0n;
-    const remainingCap = Number(remainingCapStroops) / 10_000_000;
-    const toPrimary = Math.min(numAmount, remainingCap);
-    const overflowAmt = Math.max(0, numAmount - remainingCap);
+    const wfPayouts = computeWaterfallStroops(
+      amountStroops,
+      remainingCapStroops,
+      route.kind.overflow.map((s) => s.bps)
+    );
     const primaryCustom = meta?.labels?.[route.kind.primary];
     const primaryLabel = primaryCustom
       ? primaryCustom.includes("Priority 1")
@@ -183,15 +212,15 @@ export default function CheckoutClient() {
     previewRows.push({
       label: primaryLabel,
       subtitle: primaryCustom ? shortAddr(route.kind.primary) : null,
-      shareAmt: toPrimary,
+      shareStroops: wfPayouts.primary,
     });
-    route.kind.overflow.forEach((s) => {
+    route.kind.overflow.forEach((s, idx) => {
       const custom = meta?.labels?.[s.recipient];
       previewRows.push({
         label: custom || shortAddr(s.recipient),
         subtitle: custom ? shortAddr(s.recipient) : null,
         pct: s.bps / 100,
-        shareAmt: (overflowAmt * s.bps) / 10_000,
+        shareStroops: wfPayouts.overflow[idx] ?? 0n,
       });
     });
   }
@@ -381,7 +410,7 @@ export default function CheckoutClient() {
                   </div>
                   <div className="text-right font-mono tabular-nums">
                     <div className="font-medium text-white">
-                      {r.shareAmt.toFixed(2)} {assetCode}
+                      {fromStroops(r.shareStroops)} {assetCode}
                     </div>
                     {r.pct !== undefined && (
                       <div className="text-xs text-muted">{r.pct}%</div>
@@ -396,10 +425,10 @@ export default function CheckoutClient() {
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5">
                 <Zap strokeWidth={1.5} className="h-4 w-4 text-secondary" />
-                Settlement speed
+                Settlement
               </span>
               <span className="font-medium text-white">
-                ~5 seconds · $0.00 fee
+                ~5s · 0% protocol fee (+ Stellar fee)
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -496,6 +525,16 @@ export default function CheckoutClient() {
                 Enter an amount greater than 0
               </p>
             )}
+            {amount !== "" &&
+              amountSyntaxOk &&
+              amountStroops > 0n &&
+              route.minAmount > 0n &&
+              amountStroops < route.minAmount && (
+                <p className="mt-1.5 text-xs text-amber-400">
+                  Amount is below the minimum of {fromStroops(route.minAmount)}{" "}
+                  {assetCode}
+                </p>
+              )}
             {route.minAmount > 0n && (
               <p className="mt-1.5 text-right font-mono text-xs tabular-nums text-muted">
                 Minimum: {fromStroops(route.minAmount)} {assetCode}
@@ -591,7 +630,7 @@ export default function CheckoutClient() {
                 <span className="font-mono text-white">W...</span> address with
                 no memo. Because plain token transfers do not invoke contract
                 code, click <strong className="text-white">Distribute</strong>{" "}
-                afterward to settle the split on-chain.
+                within 30 days to settle the split on-chain.
               </p>
 
               <div className="flex flex-col items-center rounded-xl border border-white/[0.08] bg-paper p-4">
@@ -633,57 +672,70 @@ export default function CheckoutClient() {
               </div>
 
               <div className="space-y-3 border-t border-white/[0.08] pt-4">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="direct-tx"
-                    className="text-xs font-medium text-secondary"
-                  >
-                    Settle a direct W-address transfer
-                  </label>
-                  <button
-                    type="button"
-                    disabled={
-                      sendingDirect ||
-                      sweeping ||
-                      (!!address && amountStroops <= 0n)
-                    }
-                    onClick={handleSendDirectW}
-                    className="text-xs font-medium text-white transition-colors hover:text-white/75 disabled:opacity-40"
-                  >
-                    {sendingDirect
-                      ? "Sending"
-                      : `Simulate ${
-                          amountStroops > 0n ? fromStroops(amountStroops) : "0"
-                        } ${assetCode} send ↗`}
-                  </button>
-                </div>
+                {IS_STATIC_EXPORT ? (
+                  <p className="rounded-xl border border-white/10 bg-paper px-4 py-3 text-xs leading-relaxed text-secondary">
+                    Direct W-address sweep verification requires a Node.js host
+                    (localhost or Vercel). Use{" "}
+                    <strong className="text-white">1-Click atomic pay</strong>{" "}
+                    here to settle directly on Stellar Testnet.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="direct-tx"
+                        className="text-xs font-medium text-secondary"
+                      >
+                        Settle a direct W-address transfer
+                      </label>
+                      <button
+                        type="button"
+                        disabled={
+                          sendingDirect ||
+                          sweeping ||
+                          (!!address && amountStroops <= 0n)
+                        }
+                        onClick={handleSendDirectW}
+                        className="text-xs font-medium text-white transition-colors hover:text-white/75 disabled:opacity-40"
+                      >
+                        {sendingDirect
+                          ? "Sending"
+                          : `Simulate ${
+                              amountStroops > 0n
+                                ? fromStroops(amountStroops)
+                                : "0"
+                            } ${assetCode} send`}
+                      </button>
+                    </div>
 
-                <div className="flex gap-2">
-                  <input
-                    id="direct-tx"
-                    type="text"
-                    placeholder="Paste 64-char transfer tx hash"
-                    value={directTxHash}
-                    onChange={(e) => {
-                      setDirectError(null);
-                      setSweepTx(null);
-                      setDirectTxHash(e.target.value);
-                    }}
-                    className="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs text-white placeholder:text-muted focus:border-white focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={
-                      sweeping ||
-                      sendingDirect ||
-                      (!!address && !isDirectHashValid)
-                    }
-                    onClick={handleSweep}
-                    className="craft-btn h-10 shrink-0 rounded-lg bg-white px-4 text-xs font-medium text-black hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {sweeping ? "Distributing" : "Distribute"}
-                  </button>
-                </div>
+                    <div className="flex gap-2">
+                      <input
+                        id="direct-tx"
+                        type="text"
+                        placeholder="Paste 64-char transfer tx hash"
+                        value={directTxHash}
+                        onChange={(e) => {
+                          setDirectError(null);
+                          setSweepTx(null);
+                          setDirectTxHash(e.target.value);
+                        }}
+                        className="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs text-white placeholder:text-muted focus:border-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={
+                          sweeping ||
+                          sendingDirect ||
+                          (!!address && !isDirectHashValid)
+                        }
+                        onClick={handleSweep}
+                        className="craft-btn h-10 shrink-0 rounded-lg bg-white px-4 text-xs font-medium text-black hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {sweeping ? "Distributing" : "Distribute"}
+                      </button>
+                    </div>
+                  </>
+                )}
 
                 {directError && (
                   <div

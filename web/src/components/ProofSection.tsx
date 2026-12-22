@@ -81,82 +81,76 @@ export function ProofSection({ standalone = false }: { standalone?: boolean }) {
         </p>
       </div>
 
-      {/* Core On-Chain Identifiers */}
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-surface">
-        <table className="w-full text-left text-sm">
-          <tbody className="divide-y divide-white/[0.08]">
-            <tr>
-              <th className="w-48 px-5 py-3.5 font-medium text-secondary">
-                Network
-              </th>
-              <td className="px-5 py-3.5 font-mono text-xs text-white sm:text-sm">
-                Stellar Testnet (Protocol 30 Bell · CAP-84 Muxed Contract Addresses)
-              </td>
-            </tr>
-            <tr>
-              <th className="px-5 py-3.5 font-medium text-secondary">
-                Contract ID
-              </th>
-              <td className="px-5 py-3.5 font-mono text-xs text-white break-all">
-                <a
-                  href={stellarExpertContractUrl(LIVE_CONTRACT)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 underline decoration-white/30 underline-offset-4 hover:decoration-white"
-                >
-                  <span>{LIVE_CONTRACT}</span>
-                  <ExternalLink strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0" />
-                </a>
-                <span className="ml-3 text-muted">
-                  (
-                  <a
-                    href={`https://lab.stellar.org/r/testnet/contract/${LIVE_CONTRACT}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-white"
-                  >
-                    Stellar Lab
-                  </a>
-                  )
-                </span>
-              </td>
-            </tr>
-            <tr>
-              <th className="px-5 py-3.5 font-medium text-secondary">
-                WASM SHA-256
-              </th>
-              <td className="px-5 py-3.5 font-mono text-xs text-white break-all">
-                {WASM_HASH}{" "}
-                <span className="text-muted">(20,840 bytes · 14 entrypoints)</span>
-              </td>
-            </tr>
-            <tr>
-              <th className="px-5 py-3.5 font-medium text-secondary">
-                Supported SACs
-              </th>
-              <td className="space-y-1 px-5 py-3.5 font-mono text-xs text-secondary break-all">
-                <div>
-                  <span className="text-white">XLM:</span> {XLM_SAC_ID}
-                </div>
-                <div>
-                  <span className="text-white">USDC:</span> {USDC_SAC_ID}
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <th className="px-5 py-3.5 font-medium text-secondary">
-                Rust Test Suite
-              </th>
-              <td className="px-5 py-3.5 text-xs text-white sm:text-sm">
-                18 / 18 adversarial Soroban tests passing in{" "}
-                <code className="font-mono text-xs text-secondary">
-                  contracts/mux_route/src/test.rs
-                </code>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      {/* Core On-Chain Identifiers (responsive stacked layout on mobile) */}
+      <dl className="divide-y divide-white/[0.08] rounded-2xl border border-white/10 bg-surface text-sm">
+        <div className="grid gap-1 px-5 py-4 sm:grid-cols-12 sm:gap-4">
+          <dt className="font-medium text-secondary sm:col-span-3">Network</dt>
+          <dd className="font-mono text-xs text-white sm:col-span-9 sm:text-sm">
+            Stellar Testnet (Protocol 30 Bell · CAP-84 Muxed Contract Addresses)
+          </dd>
+        </div>
+        <div className="grid gap-1 px-5 py-4 sm:grid-cols-12 sm:gap-4">
+          <dt className="font-medium text-secondary sm:col-span-3">
+            Contract ID
+          </dt>
+          <dd className="break-all font-mono text-xs text-white sm:col-span-9">
+            <a
+              href={stellarExpertContractUrl(LIVE_CONTRACT)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 underline decoration-white/30 underline-offset-4 hover:decoration-white"
+            >
+              <span>{LIVE_CONTRACT}</span>
+              <ExternalLink strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0" />
+            </a>
+            <span className="ml-2 text-muted">
+              (
+              <a
+                href={`https://lab.stellar.org/r/testnet/contract/${LIVE_CONTRACT}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white"
+              >
+                Stellar Lab
+              </a>
+              )
+            </span>
+          </dd>
+        </div>
+        <div className="grid gap-1 px-5 py-4 sm:grid-cols-12 sm:gap-4">
+          <dt className="font-medium text-secondary sm:col-span-3">
+            WASM SHA-256
+          </dt>
+          <dd className="break-all font-mono text-xs text-white sm:col-span-9">
+            {WASM_HASH}{" "}
+            <span className="text-muted">(20,840 bytes · 14 entrypoints)</span>
+          </dd>
+        </div>
+        <div className="grid gap-1 px-5 py-4 sm:grid-cols-12 sm:gap-4">
+          <dt className="font-medium text-secondary sm:col-span-3">
+            Supported SACs
+          </dt>
+          <dd className="space-y-1 break-all font-mono text-xs text-secondary sm:col-span-9">
+            <div>
+              <span className="text-white">XLM:</span> {XLM_SAC_ID}
+            </div>
+            <div>
+              <span className="text-white">USDC:</span> {USDC_SAC_ID}
+            </div>
+          </dd>
+        </div>
+        <div className="grid gap-1 px-5 py-4 sm:grid-cols-12 sm:gap-4">
+          <dt className="font-medium text-secondary sm:col-span-3">
+            Rust Test Suite
+          </dt>
+          <dd className="text-xs text-white sm:col-span-9 sm:text-sm">
+            18 / 18 adversarial Soroban tests passing in{" "}
+            <code className="font-mono text-xs text-secondary">
+              contracts/mux_route/src/test.rs
+            </code>
+          </dd>
+        </div>
+      </dl>
 
       {/* Verified Testnet Transactions */}
       <div>

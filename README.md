@@ -40,14 +40,15 @@ Creators, marketplaces, and teams receiving multi-party payments on Stellar prev
 - **Atomic `__constructor`:** Admin and attester key set at deploy time (zero `init()` front-run window).
 - **Immutable routes + pinned token:** Once created, recipients, basis points, and token cannot be altered (blocks bait-and-switch edits and spam-token Waterfall cap bypass).
 - **Push-Transfer DoS protection + Solvency invariant:** `try_transfer` credits `Claimable(recipient, token)` and increments `TotalClaimable(token)` if any recipient fails (e.g., missing trustline). `sweep_muxed` enforces `amount <= balance - TotalClaimable`, so sweeps can never touch reserved `Claimable` balances.
-- **Replay, snipe & wrong-token protection on `sweep_muxed` / `refund_stray`:** `SweptEvent` is keyed by `(tx_hash, token, event_index)` in Temporary storage (TTL >= ~60 days > ~30-day `MAX_SWEEP_AGE_LEDGERS`), enforces `tx_ledger > route.created_ledger` (anti-same-ledger snipe), binds `env.ledger().network_id()` into Ed25519 digests, verifies exact `bal_after - bal_before == amount` (blocks fee-on-transfer solvency bugs), and allows `refund_stray` for unused IDs (`#0`, `#999`), pre/same-ledger sends, or wrong-token sends to active routes.
+- **Replay, snipe & wrong-token protection on `sweep_muxed` / `refund_stray`:** `SweptEvent` is keyed by `(tx_hash, token, event_index)` in Temporary storage (TTL >= ~60 days > ~30-day `MAX_SWEEP_AGE_LEDGERS`), enforces `tx_ledger > route.created_ledger` (anti-same-ledger snipe), binds `env.ledger().network_id()` into Ed25519 digests, verifies exact `bal_after - bal_before == amount` (enforced in Path A `deposit_to_muxed`), enforces a server-side standard SAC allowlist (`XLM`/`USDC`) on `/api/verify-muxed`, and allows `refund_stray` within 30 days for unused IDs (`#0`, `#999`), pre/same-ledger sends, or wrong-token sends to active routes.
 - **Native on-chain CAP-84 `MuxedAddress` parsing (`deposit_to_muxed`):** Verifies `to.address() == current_contract_address()` and extracts `to.id()` in Rust—rejecting non-muxed addresses and foreign contract `W...` addresses.
 - **Adversarial Rust test suite (`contracts/mux_route/src/test.rs`):** **18/18 passing tests** (zero compiler warnings) covering dust rounding, Waterfall overflow, invalid routes/self-recipient/duplicates, underpayment & deadline expiry, missing-trustline Push-DoS → `Claimable` + solvency attack, fee-on-transfer solvency protection, multi-op & multi-token `tx_hash` non-collision, same-ledger snipe protection, forged Ed25519 signatures, old attester key rejection after rotation, Path B pause isolation, native CAP-84 `MuxedAddress` spoofing, wrong-token & stray refunds, cross-function signature replay, and unauthorized admin/claim auth panics.
 
 ### Current Limitations (Transparent Disclosure)
 1. **Path A vs. Path B trust model:** Checkout Path A (`deposit_to_muxed`) is **100% trustless** and holds zero balance between transactions. Direct `W...` sends (Path B, `sweep_muxed`) rely on `/api/verify-muxed` extracting canonical `contractEventsXdr` from `getTransaction` and signing an Ed25519 attestation, because Soroban SAC `transfer()` does not invoke a receive callback hook on destination contracts. The contract mitigates attester risk via `TotalClaimable` isolation, `set_sweeps_paused`, and `set_attester`.
 2. **Off-chain labels:** Friendly recipient names (`Alex`, `Sam`) are stored locally in browser `localStorage`; the checkout UI always renders the real truncated Stellar address next to any label.
-3. **Testnet only & no CCTP bridge in MVP:** Deployed and tested strictly on Stellar Testnet (`XLM` / `USDC` SAC). Cross-chain Circle CCTP is intentionally out of scope for this audited MVP so core Protocol 30 mechanics remain 100% verifiable with zero mocked bridge steps.
+3. **Testnet only & no CCTP bridge in MVP:** Deployed and tested strictly on Stellar Testnet (`XLM` / `USDC` SAC). Cross-chain Circle CCTP is intentionally out of scope for this self-tested MVP so core Protocol 30 mechanics remain 100% verifiable with zero mocked bridge steps.
+4. **30-day Path B window & static preview note:** Direct `W...` transfers must be swept or stray-refunded within ~30 days (`MAX_SWEEP_AGE_LEDGERS`). Static previews (GitHub Pages) support Path A checkout, route creation, and live RPC inspection, while Path B `/api/verify-muxed` requires a Node.js host (`localhost` or Vercel).
 
 ---
 
@@ -68,7 +69,7 @@ npm run dev
 ```
 Open `http://localhost:3000`.
 - Click **Connect wallet → 1-Click Testnet Demo Wallet** (auto-funded via Friendbot—no browser extension required) or connect **Freighter / Varial** on Testnet.
-- Visit `/pay/1` to test the live **80/15/5 Split** on Testnet, `/pay/2` for the live **Waterfall**, or `/create` to deploy your own `W...` address.
+- Visit `/pay/1` to test the live **80/15/5 Split** on Testnet, `/pay/4` for the live unfilled **Waterfall** (`/pay/2` shows a completed 20 XLM cap waterfall), or `/create` to deploy your own `W...` address.
 
 ### 2. Run Soroban Unit & Adversarial Security Tests
 ```bash

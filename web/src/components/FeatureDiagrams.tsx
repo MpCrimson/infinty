@@ -3,12 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { CONTRACT_ID, encodeMuxedContractAddress } from "@/lib/stellar";
 import { DeckGoldDriftLines } from "@/components/AmbientBackdrop";
-import { useWallet } from "@/components/WalletContext";
-
-const FALLBACK_CONTRACT =
-  "CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ";
 
 interface FeatureSectionProps {
   id: string;
@@ -125,28 +120,13 @@ function buildDialTicks(
 }
 
 export function FeatureStorySections() {
-  const { testnetMode } = useWallet();
-
-  // Feature 1: live smart address ID preview (shown only in Testnet mode)
-  const [previewId, setPreviewId] = useState("1042");
-  const computedW = useMemo(() => {
-    const cid = CONTRACT_ID || FALLBACK_CONTRACT;
-    const digits = previewId.replace(/[^0-9]/g, "");
-    const safeId = digits ? BigInt(digits.slice(0, 15)) : 1n;
-    try {
-      return encodeMuxedContractAddress(cid, safeId);
-    } catch {
-      return encodeMuxedContractAddress(FALLBACK_CONTRACT, 1n);
-    }
-  }, [previewId]);
-  const sharedPrefix = computedW.slice(0, 56);
-  const uniqueSuffix = computedW.slice(56);
-
   // Feature 3: live Percentage Split simulator
   const [splitAmount, setSplitAmount] = useState(100);
   const splitArtist = splitAmount * 0.8;
   const splitProducer = splitAmount * 0.15;
   const splitPlatform = splitAmount * 0.05;
+  const fmtUsd = (n: number) =>
+    Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
 
   // Feature 4: live Investor Waterfall simulator
   const WF_CAP = 500;
@@ -228,65 +208,6 @@ export function FeatureStorySections() {
               address carries its own route number inside the key — zero setup
               fees and zero memos to forget.
             </>
-          }
-          actionTitle={testnetMode ? "Explore live addresses" : undefined}
-          actionHref={testnetMode ? "/splits" : undefined}
-          controls={
-            testnetMode ? (
-              <div className="space-y-3 border-t border-white/[0.08] pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-secondary">
-                    Preview any address number
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {["1", "42", "1042", "1000000"].map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setPreviewId(id)}
-                        className={`craft-btn rounded-full border px-2.5 py-1 font-mono text-xs tabular-nums ${
-                          previewId === id
-                            ? "border-white bg-white font-medium text-black"
-                            : "border-white/15 bg-transparent text-secondary hover:border-white/40 hover:text-white"
-                        }`}
-                      >
-                        #{id}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label
-                    htmlFor="mux-id-preview"
-                    className="font-mono text-xs text-muted"
-                  >
-                    ID #
-                  </label>
-                  <input
-                    id="mux-id-preview"
-                    type="text"
-                    inputMode="numeric"
-                    value={previewId}
-                    onChange={(e) =>
-                      setPreviewId(e.target.value.replace(/[^0-9]/g, ""))
-                    }
-                    placeholder="1042"
-                    className="w-28 border-b border-white/20 bg-transparent py-1 font-mono text-xs text-white focus:border-white focus:outline-none"
-                  />
-                  <span className="text-xs text-muted">
-                    Encoded directly into the address
-                  </span>
-                </div>
-
-                <div className="break-all font-mono text-[11px] leading-relaxed">
-                  <span className="text-muted">{sharedPrefix}</span>
-                  <span className="font-semibold text-[#FDDA24]">
-                    {uniqueSuffix}
-                  </span>
-                </div>
-              </div>
-            ) : undefined
           }
           visual={
             <svg
@@ -930,7 +851,7 @@ export function FeatureStorySections() {
                   y: 58,
                   name: "Artist",
                   pct: "80%",
-                  amt: `$${splitArtist.toFixed(0)}`,
+                  amt: fmtUsd(splitArtist),
                   r: 17,
                   gold: true,
                 },
@@ -938,7 +859,7 @@ export function FeatureStorySections() {
                   y: 140,
                   name: "Producer",
                   pct: "15%",
-                  amt: `$${splitProducer.toFixed(0)}`,
+                  amt: fmtUsd(splitProducer),
                   r: 12,
                   gold: false,
                 },
@@ -946,7 +867,7 @@ export function FeatureStorySections() {
                   y: 222,
                   name: "Platform",
                   pct: "5%",
-                  amt: `$${splitPlatform.toFixed(0)}`,
+                  amt: fmtUsd(splitPlatform),
                   r: 9,
                   gold: false,
                 },
@@ -1536,7 +1457,7 @@ export function FeatureStorySections() {
         <FeatureSection
           id="stray"
           title="Wrong route or wrong coin? Funds return to the sender"
-          description="If someone sends funds to an unused MuxRoute address number or sends the wrong coin into your split, the contract will never trap it. Anyone can trigger an instant refund that returns 100% back to the original sender."
+          description="If someone sends funds to an unused MuxRoute address number or sends the wrong coin into your split, anyone can trigger an automatic refund within 30 days to return 100% back to the original sender."
           actionTitle="Open stray-payment recovery"
           actionHref="/splits"
           visual={

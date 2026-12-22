@@ -9,9 +9,13 @@ import { shortAddr } from "@/components/AppShell";
 import {
   ASSET_OPTIONS,
   XLM_SAC_ID,
+  computeSplitStroops,
+  computeWaterfallStroops,
   createRouteOnChain,
+  fromStroops,
   isValidAmountInput,
   saveLocalRouteMeta,
+  shareRouteHref,
   toStroops,
 } from "@/lib/stellar";
 
@@ -61,8 +65,14 @@ export default function CreateSplitPage() {
   const assetCode =
     ASSET_OPTIONS.find((a) => a.sacId === tokenSac)?.code || "XLM";
 
-  const totalPct = rows.reduce((acc, r) => acc + (Number(r.pct) || 0), 0);
-  const is100 = Math.abs(totalPct - 100) < 0.001;
+  const rowBps = rows.map((r) => {
+    const num = Number(r.pct);
+    return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : 0;
+  });
+  const totalBps = rowBps.reduce((acc, b) => acc + b, 0);
+  const totalPct = totalBps / 100;
+  const allPositiveBps = rowBps.every((b) => b > 0);
+  const is100 = totalBps === 10_000 && allPositiveBps;
 
   const clearErr = () => {
     if (error) setError(null);
@@ -107,32 +117,43 @@ export default function CreateSplitPage() {
   const fillDemo = () => {
     clearErr();
     const selfAddr = address || DEMO_PARTNER_A;
+    const altPartner =
+      selfAddr === DEMO_PARTNER_B
+        ? DEMO_PARTNER_A
+        : DEMO_PARTNER_B;
+    const thirdPartner =
+      selfAddr === DEMO_PARTNER_A
+        ? "GCVC4TKLXCC2UUX54AHIQXID7PCRNB7ZYZ2RFN4N6VDX3YHALO3ONVXM"
+        : DEMO_PARTNER_A;
     if (mode === "Waterfall") {
       setTitle("Investor Waterfall Demo");
-      setWfPrimary(DEMO_PARTNER_B);
+      setWfPrimary(altPartner);
       setWfCap("50");
       setPreviewSample(100);
       setRows([
         { label: "Creator", address: selfAddr, pct: "80" },
-        { label: "Partner", address: DEMO_PARTNER_A === selfAddr ? "GCVC4TKLXCC2UUX54AHIQXID7PCRNB7ZYZ2RFN4N6VDX3YHALO3ONVXM" : DEMO_PARTNER_A, pct: "20" },
+        { label: "Partner", address: thirdPartner === selfAddr ? DEMO_PARTNER_B : thirdPartner, pct: "20" },
       ]);
     } else {
       setTitle("Studio Revenue Split");
       setRows([
         { label: "You", address: selfAddr, pct: "80" },
-        { label: "Partner", address: DEMO_PARTNER_B, pct: "20" },
+        { label: "Partner", address: altPartner, pct: "20" },
       ]);
     }
   };
 
-  // Compute exact preview math for BOTH Split and Waterfall modes!
-  const wfCapNum = Math.max(0, Number(wfCap) || 0);
-  const previewPrimaryGets =
-    mode === "Waterfall" ? Math.min(previewSample, wfCapNum) : 0;
-  const previewOverflowPool =
+  // Exact BigInt stroop preview matching contracts/mux_route/src/lib.rs (floor + dust to index 0).
+  const previewSampleStroops = BigInt(previewSample) * 10_000_000n;
+  const wfCapStroops = isValidAmountInput(wfCap) ? toStroops(wfCap) : 0n;
+  const wfPreview =
     mode === "Waterfall"
-      ? Math.max(0, previewSample - wfCapNum)
-      : previewSample;
+      ? computeWaterfallStroops(previewSampleStroops, wfCapStroops, rowBps)
+      : null;
+  const splitPreview =
+    mode === "Split" ? computeSplitStroops(previewSampleStroops, rowBps) : null;
+  const previewPrimaryStroops = wfPreview ? wfPreview.primary : 0n;
+  const previewRowStroops = wfPreview ? wfPreview.overflow : splitPreview ?? [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,7 +180,9 @@ export default function CreateSplitPage() {
 
     if (!is100) {
       setError(
-        `${mode === "Waterfall" ? "Overflow shares" : "Percentages"} must total 100% (currently ${totalPct}%).`
+        !allPositiveBps
+          ? "Every recipient must have at least 0.01%."
+          : `${mode === "Waterfall" ? "Overflow shares" : "Percentages"} must total exactly 100% (currently ${totalPct.toFixed(2)}%).`
       );
       return;
     }
@@ -177,8 +200,8 @@ export default function CreateSplitPage() {
         ) {
           throw new Error(`Enter a valid Stellar address for ${rowName}.`);
         }
-        const bps = Math.round((Number(r.pct) || 0) * 100);
-        if (bps <= 0) throw new Error(`${rowName} must have more than 0%.`);
+        const bps = rowBps[i] ?? 0;
+        if (bps <= 0) throw new Error(`${rowName} must have at least 0.01%.`);
         return { recipient: addr, bps };
       });
     } catch (err) {
@@ -186,16 +209,8 @@ export default function CreateSplitPage() {
       return;
     }
 
-    const bpsSum = shares.reduce((s, x) => s + x.bps, 0);
-    if (bpsSum !== 10_000) {
-      let maxIdx = 0;
-      for (let i = 1; i < shares.length; i++) {
-        if (shares[i].bps > shares[maxIdx].bps) maxIdx = i;
-      }
-      shares[maxIdx].bps += 10_000 - bpsSum;
-    }
-    if (shares.some((s) => s.bps <= 0)) {
-      setError("Every recipient must have at least 0.01% (1 bps).");
+    if (shares.reduce((s, x) => s + x.bps, 0) !== 10_000) {
+      setError("Shares must sum to exactly 100.00% (10,000 bps).");
       return;
     }
 
@@ -211,20 +226,27 @@ export default function CreateSplitPage() {
     }
 
     const cleanDeadline = deadlineHours.trim();
-    let deadlineNum = 0;
+    let deadlineSeconds = 0;
     if (cleanDeadline !== "") {
-      deadlineNum = Number(cleanDeadline);
+      const deadlineNum = Number(cleanDeadline);
       if (!Number.isFinite(deadlineNum) || deadlineNum < 0 || deadlineNum > 87_600) {
         setError("Deadline must be between 0 and 87,600 hours (10 years).");
         return;
+      }
+      if (deadlineNum > 0) {
+        deadlineSeconds = Math.round(deadlineNum * 3600);
+        if (deadlineSeconds < 60) {
+          setError("Expiration must be at least 1 minute (0.02 hours) or left blank.");
+          return;
+        }
       }
     }
 
     const waterfallCap = mode === "Waterfall" ? toStroops(wfCap) : 0n;
     const minStroops = cleanMin !== "" ? toStroops(cleanMin) : 0n;
     const deadlineTs =
-      deadlineNum > 0
-        ? Math.floor(Date.now() / 1000) + Math.round(deadlineNum * 3600)
+      deadlineSeconds > 0
+        ? Math.floor(Date.now() / 1000) + deadlineSeconds
         : 0;
 
     setSubmitting(true);
@@ -248,6 +270,9 @@ export default function CreateSplitPage() {
       });
 
       const labels: Record<string, string> = {};
+      if (mode === "Waterfall" && wfPrimary.trim()) {
+        labels[wfPrimary.trim()] = "Priority 1";
+      }
       rows.forEach((r) => {
         if (r.label.trim() && r.address.trim()) {
           labels[r.address.trim()] = r.label.trim();
@@ -259,7 +284,7 @@ export default function CreateSplitPage() {
         labels,
       });
 
-      router.push(`/share/${res.muxId}?tx=${res.txHash}`);
+      router.push(shareRouteHref(res.muxId, res.txHash));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create split");
     } finally {
@@ -456,7 +481,7 @@ export default function CreateSplitPage() {
               {rows.map((row, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-paper px-4 py-3"
+                  className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-paper px-4 py-3 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <input
@@ -664,23 +689,22 @@ export default function CreateSplitPage() {
 
           {/* Allocation bar */}
           <div className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-paper">
-            {mode === "Waterfall" && previewSample > 0 ? (
+            {mode === "Waterfall" && previewSampleStroops > 0n ? (
               <>
                 <div
                   style={{
-                    width: `${(previewPrimaryGets / previewSample) * 100}%`,
+                    width: `${
+                      Number((previewPrimaryStroops * 10_000n) / previewSampleStroops) / 100
+                    }%`,
                   }}
                   className="bg-white"
                 />
-                {rows.map((r, i) => (
+                {rows.map((_, i) => (
                   <div
                     key={i}
                     style={{
                       width: `${
-                        ((previewOverflowPool * (Number(r.pct) || 0)) /
-                          100 /
-                          previewSample) *
-                        100
+                        Number(((previewRowStroops[i] ?? 0n) * 10_000n) / previewSampleStroops) / 100
                       }%`,
                     }}
                     className={BAR_COLORS[(i + 1) % BAR_COLORS.length]}
@@ -688,10 +712,10 @@ export default function CreateSplitPage() {
                 ))}
               </>
             ) : (
-              rows.map((r, i) => (
+              rows.map((_, i) => (
                 <div
                   key={i}
-                  style={{ width: `${Math.max(0, Number(r.pct) || 0)}%` }}
+                  style={{ width: `${(rowBps[i] ?? 0) / 100}%` }}
                   className={BAR_COLORS[i % BAR_COLORS.length]}
                 />
               ))
@@ -703,7 +727,7 @@ export default function CreateSplitPage() {
               <div className="flex items-center justify-between py-3 text-sm">
                 <div className="min-w-0 pr-3">
                   <div className="truncate font-medium text-white">
-                    Priority 1 (Cap {wfCapNum} {assetCode})
+                    Priority 1 (Cap {fromStroops(wfCapStroops)} {assetCode})
                   </div>
                   <div className="font-mono text-xs text-muted">
                     {wfPrimary ? shortAddr(wfPrimary) : "Address pending"}
@@ -711,41 +735,37 @@ export default function CreateSplitPage() {
                 </div>
                 <div className="text-right font-mono tabular-nums">
                   <div className="text-sm font-medium text-white">
-                    {previewPrimaryGets.toFixed(2)} {assetCode}
+                    {fromStroops(previewPrimaryStroops)} {assetCode}
                   </div>
                   <div className="text-xs text-secondary">Paid first</div>
                 </div>
               </div>
             )}
 
-            {rows.map((r, i) => {
-              const shareAmt =
-                (previewOverflowPool * (Number(r.pct) || 0)) / 100;
-              return (
-                <div
-                  key={i}
-                  className="flex items-center justify-between py-3 text-sm"
-                >
-                  <div className="min-w-0 pr-3">
-                    <div className="truncate font-medium text-white">
-                      {r.label || `Recipient ${i + 1}`}
-                    </div>
-                    <div className="font-mono text-xs text-muted">
-                      {r.address ? shortAddr(r.address) : "Address pending"}
-                    </div>
+            {rows.map((r, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between py-3 text-sm"
+              >
+                <div className="min-w-0 pr-3">
+                  <div className="truncate font-medium text-white">
+                    {r.label || `Recipient ${i + 1}`}
                   </div>
-                  <div className="text-right font-mono tabular-nums">
-                    <div className="text-sm font-medium text-white">
-                      {shareAmt.toFixed(2)} {assetCode}
-                    </div>
-                    <div className="text-xs text-muted">
-                      {Number(r.pct) || 0}%
-                      {mode === "Waterfall" ? " of overflow" : ""}
-                    </div>
+                  <div className="font-mono text-xs text-muted">
+                    {r.address ? shortAddr(r.address) : "Address pending"}
                   </div>
                 </div>
-              );
-            })}
+                <div className="text-right font-mono tabular-nums">
+                  <div className="text-sm font-medium text-white">
+                    {fromStroops(previewRowStroops[i] ?? 0n)} {assetCode}
+                  </div>
+                  <div className="text-xs text-muted">
+                    {(rowBps[i] ?? 0) / 100}%
+                    {mode === "Waterfall" ? " of overflow" : ""}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="mt-4 space-y-2 text-xs text-secondary">

@@ -14,6 +14,8 @@ import { useWallet } from "@/components/WalletContext";
 import { safeCopyText, shortAddr } from "@/components/AppShell";
 import {
   ASSET_OPTIONS,
+  CONTRACT_ID,
+  IS_STATIC_EXPORT,
   OnChainPayoutEvent,
   ParsedRoute,
   XLM_SAC_ID,
@@ -25,7 +27,10 @@ import {
   fetchRouteCount,
   fromStroops,
   loadLocalRouteMeta,
+  payRouteHref,
   refundStrayOnChain,
+  shareRouteHref,
+  stellarExpertContractUrl,
   stellarExpertTxUrl,
 } from "@/lib/stellar";
 
@@ -58,20 +63,24 @@ export default function MySplitsPage() {
 
   const PAGE_SIZE = 20;
 
-  const loadAll = async () => {
-    setLoading(true);
-    setLoadError(null);
+  const loadAll = async (isCancelled?: () => boolean) => {
+    if (!isCancelled?.()) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       const [count, recent] = await Promise.all([
         fetchRouteCount(),
-        fetchRecentPayouts(15),
+        fetchRecentPayouts(15).catch(() => [] as OnChainPayoutEvent[]),
       ]);
+      if (isCancelled?.()) return;
       setTotalCount(count);
       const ids = Array.from(
         { length: Math.min(count, PAGE_SIZE) },
         (_, i) => count - i
       );
       const loaded = await Promise.all(ids.map((id) => fetchRoute(id)));
+      if (isCancelled?.()) return;
       setRoutes(loaded.filter((r): r is ParsedRoute => r !== null));
       setOldestCheckedId(ids.length > 0 ? ids[ids.length - 1] : 1);
       setPayouts(recent);
@@ -84,16 +93,19 @@ export default function MySplitsPage() {
             amount: await fetchClaimable(address, a.sacId),
           }))
         );
+        if (isCancelled?.()) return;
         setClaimables(balances.filter((b) => b.amount > 0n));
       } else {
         setClaimables([]);
       }
     } catch (err) {
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to query Stellar RPC."
-      );
+      if (!isCancelled?.()) {
+        setLoadError(
+          err instanceof Error ? err.message : "Failed to query Stellar RPC."
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!isCancelled?.()) setLoading(false);
     }
   };
 
@@ -121,7 +133,11 @@ export default function MySplitsPage() {
   };
 
   useEffect(() => {
-    loadAll();
+    let cancelled = false;
+    loadAll(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [address]);
 
   const myRoutes = address ? routes.filter((r) => r.owner === address) : [];
@@ -220,7 +236,7 @@ export default function MySplitsPage() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={loadAll}
+            onClick={() => loadAll()}
             className="craft-btn inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-surface px-4 text-xs font-medium text-white hover:border-white/25"
           >
             <RefreshCw
@@ -250,7 +266,7 @@ export default function MySplitsPage() {
           <span>{loadError}</span>
           <button
             type="button"
-            onClick={loadAll}
+            onClick={() => loadAll()}
             className="shrink-0 rounded-lg border border-red-300/30 bg-paper px-3 py-1 font-medium text-red-200"
           >
             Retry
@@ -468,14 +484,14 @@ export default function MySplitsPage() {
                           <td className="px-6 py-3 text-right">
                             <div className="inline-flex items-center gap-2">
                               <Link
-                                href={`/share/${r.id}`}
+                                href={shareRouteHref(r.id)}
                                 prefetch={false}
                                 className="rounded-lg border border-white/10 bg-paper px-3 py-2 text-xs font-medium text-white transition-colors hover:border-white/25"
                               >
                                 Share
                               </Link>
                               <Link
-                                href={`/pay/${r.id}`}
+                                href={payRouteHref(r.id)}
                                 prefetch={false}
                                 className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-2 text-xs font-medium text-black transition-colors hover:bg-white/90"
                               >
@@ -520,14 +536,14 @@ export default function MySplitsPage() {
                       </div>
                       <div className="flex gap-2">
                         <Link
-                          href={`/share/${r.id}`}
+                          href={shareRouteHref(r.id)}
                           prefetch={false}
                           className="flex-1 rounded-lg border border-white/10 bg-paper py-2 text-center text-xs font-medium text-white"
                         >
                           Share
                         </Link>
                         <Link
-                          href={`/pay/${r.id}`}
+                          href={payRouteHref(r.id)}
                           prefetch={false}
                           className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-white py-2 text-xs font-medium text-black"
                         >
@@ -565,8 +581,19 @@ export default function MySplitsPage() {
         </h2>
         <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-surface">
           {payouts.length === 0 ? (
-            <div className="p-8 text-center text-sm text-secondary">
-              No recent payouts in the last ~10,000 ledgers
+            <div className="space-y-2 p-8 text-center text-sm text-secondary">
+              <div>No payouts inside the recent RPC retention window</div>
+              {CONTRACT_ID && (
+                <a
+                  href={stellarExpertContractUrl(CONTRACT_ID)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-white underline"
+                >
+                  <span>View full contract history on Stellar Expert</span>
+                  <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
+                </a>
+              )}
             </div>
           ) : (
             <>
@@ -594,7 +621,7 @@ export default function MySplitsPage() {
                       const methodLabel =
                         ev.channel === "w_direct"
                           ? "CAP-84 atomic"
-                          : ev.channel === "muxed"
+                          : ev.channel === "muxed" || ev.channel === "refund"
                           ? "Direct sweep"
                           : ev.channel === "stray"
                           ? "Stray recovery"
@@ -687,92 +714,99 @@ export default function MySplitsPage() {
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-secondary">
           Sent funds to an unused route number or sent the wrong coin to an
-          active split? Trigger an automatic refund straight back to the
-          original sender.
+          active split? Trigger an automatic refund within 30 days straight back
+          to the original sender.
         </p>
 
-        <form
-          noValidate
-          onSubmit={handleRefundStray}
-          className="mt-6 grid gap-4 sm:grid-cols-12 sm:items-end"
-        >
-          <div className="sm:col-span-6">
-            <label
-              htmlFor="stray-tx"
-              className="block text-xs font-medium text-secondary"
-            >
-              Transaction hash
-            </label>
-            <input
-              id="stray-tx"
-              type="text"
-              placeholder="980e656d..."
-              value={strayTxHash}
-              onChange={(e) => {
-                setStrayError(null);
-                setStrayTxHash(e.target.value);
-              }}
-              className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs text-white placeholder:text-muted focus:border-white focus:outline-none"
-            />
-          </div>
+        {IS_STATIC_EXPORT ? (
+          <p className="mt-4 rounded-xl border border-white/10 bg-paper px-4 py-3 text-xs leading-relaxed text-secondary">
+            Stray-payment attestation requires a Node.js host (localhost or
+            Vercel) for <code className="font-mono text-white">/api/verify-muxed</code>.
+          </p>
+        ) : (
+          <form
+            noValidate
+            onSubmit={handleRefundStray}
+            className="mt-6 grid gap-4 sm:grid-cols-12 sm:items-end"
+          >
+            <div className="sm:col-span-6">
+              <label
+                htmlFor="stray-tx"
+                className="block text-xs font-medium text-secondary"
+              >
+                Transaction hash (64 hex chars)
+              </label>
+              <input
+                id="stray-tx"
+                type="text"
+                placeholder="980e656d..."
+                value={strayTxHash}
+                onChange={(e) => {
+                  setStrayError(null);
+                  setStrayTxHash(e.target.value);
+                }}
+                className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs text-white placeholder:text-muted focus:border-white focus:outline-none"
+              />
+            </div>
 
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="stray-mux"
-              className="block text-xs font-medium text-secondary"
-            >
-              Route ID
-            </label>
-            <input
-              id="stray-mux"
-              type="text"
-              inputMode="numeric"
-              value={strayMuxId}
-              onChange={(e) => {
-                setStrayError(null);
-                setStrayMuxId(e.target.value);
-              }}
-              className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs tabular-nums text-white focus:border-white focus:outline-none"
-            />
-          </div>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="stray-mux"
+                className="block text-xs font-medium text-secondary"
+              >
+                Route ID
+              </label>
+              <input
+                id="stray-mux"
+                type="text"
+                inputMode="numeric"
+                value={strayMuxId}
+                onChange={(e) => {
+                  setStrayError(null);
+                  setStrayMuxId(e.target.value);
+                }}
+                className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs tabular-nums text-white focus:border-white focus:outline-none"
+              />
+            </div>
 
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="stray-asset"
-              className="block text-xs font-medium text-secondary"
-            >
-              Asset
-            </label>
-            <select
-              id="stray-asset"
-              value={strayToken}
-              onChange={(e) => {
-                setStrayError(null);
-                setStrayToken(e.target.value);
-              }}
-              className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 font-mono text-xs text-white focus:border-white focus:outline-none"
-            >
-              {ASSET_OPTIONS.map((a) => (
-                <option key={a.sacId} value={a.sacId} className="bg-surface">
-                  {a.code}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="stray-asset"
+                className="block text-xs font-medium text-secondary"
+              >
+                Asset
+              </label>
+              <select
+                id="stray-asset"
+                value={strayToken}
+                onChange={(e) => {
+                  setStrayError(null);
+                  setStrayToken(e.target.value);
+                }}
+                className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-paper px-3 py-0 font-mono text-xs leading-10 text-white focus:border-white focus:outline-none"
+              >
+                {ASSET_OPTIONS.map((a) => (
+                  <option key={a.sacId} value={a.sacId} className="bg-surface">
+                    {a.code}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="sm:col-span-2">
-            <button
-              type="submit"
-              disabled={
-                refundingStray ||
-                (!!address && (!isStrayHashValid || !isStrayMuxValid))
-              }
-              className="craft-btn h-10 w-full rounded-lg bg-white px-4 text-xs font-medium text-black hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {refundingStray ? "Refunding" : "Refund"}
-            </button>
-          </div>
-        </form>
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={
+                  refundingStray ||
+                  (!!address && (!isStrayHashValid || !isStrayMuxValid))
+                }
+                className="craft-btn h-10 w-full rounded-lg bg-white px-4 text-xs font-medium text-black hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {refundingStray ? "Refunding" : "Refund"}
+              </button>
+            </div>
+          </form>
+        )}
 
         {strayError && (
           <div

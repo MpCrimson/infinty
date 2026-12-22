@@ -7,18 +7,21 @@ import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, ArrowUpRight, Code2, Wallet } from "lucide-react";
 import { safeCopyText } from "@/components/AppShell";
 import {
+  BASE_PATH,
   ParsedRoute,
   assetCodeForToken,
   fetchRoute,
   isValidTxHash,
   loadLocalRouteMeta,
+  payRouteHref,
   stellarExpertTxUrl,
 } from "@/lib/stellar";
 
 export default function ShareClient() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const muxId = Number(params?.id);
+  const rawId = params?.id ?? searchParams?.get("id") ?? "";
+  const muxId = Number(rawId);
   const rawTx = searchParams?.get("tx") || "";
   const createdTx = isValidTxHash(rawTx) ? rawTx.trim() : "";
 
@@ -32,26 +35,40 @@ export default function ShareClient() {
     typeof window !== "undefined"
       ? window.location.origin
       : "https://muxroute.app";
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-  const payUrl = `${origin}${basePath}/pay/${muxId}`;
+  const payUrl = `${origin}${BASE_PATH}${payRouteHref(muxId)}`;
   const embedCode = `<a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 20px;background:#0F0F0F;color:#FFFFFF;border-radius:9999px;font-family:Inter,sans-serif;font-size:14px;text-decoration:none;">Pay with MuxRoute</a>`;
 
-  const meta = loadLocalRouteMeta(muxId);
+  const meta =
+    Number.isInteger(muxId) && muxId > 0 ? loadLocalRouteMeta(muxId) : null;
 
   useEffect(() => {
+    let cancelled = false;
     if (!Number.isInteger(muxId) || muxId <= 0) {
+      setRoute(null);
+      setLoadError(null);
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setRoute(null);
     setLoadError(null);
     fetchRoute(muxId)
-      .then((r) => setRoute(r))
-      .catch((err) =>
-        setLoadError(
-          err instanceof Error ? err.message : "Failed to load route from RPC"
-        )
-      )
-      .finally(() => setLoading(false));
+      .then((r) => {
+        if (!cancelled) setRoute(r);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load route from RPC"
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [muxId]);
 
   const copy = (key: string, text: string) => {
@@ -137,7 +154,7 @@ export default function ShareClient() {
           </p>
         </div>
         <Link
-          href={`/pay/${route.id}`}
+          href={payRouteHref(route.id)}
           prefetch={false}
           className="craft-btn inline-flex h-10 items-center gap-2.5 rounded-full bg-white pl-5 pr-1.5 text-xs font-medium text-black hover:bg-white/90"
         >
