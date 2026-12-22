@@ -27,16 +27,17 @@ jobs:
           node-version: "22.12"
           cache: "npm"
           cache-dependency-path: web/package-lock.json
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm ci
       - name: Exclude server-only API routes for static GitHub Pages preview
         run: rm -rf src/app/api
       - name: Build static export for GitHub Pages
-        run: npm run build
+        run: npm run build || npm run build
         env:
           GITHUB_PAGES: "1"
           NEXT_PUBLIC_STATIC_EXPORT: "1"
-          NEXT_PUBLIC_BASE_PATH: ${{ endsWith(github.event.repository.name, '.github.io') && '' || format('/{0}', github.event.repository.name) }}
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_PUBLIC_STELLAR_NETWORK: TESTNET
           NEXT_PUBLIC_STELLAR_RPC_URL: https://soroban-testnet.stellar.org
           NEXT_PUBLIC_MUXROUTE_CONTRACT_ID: CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ
