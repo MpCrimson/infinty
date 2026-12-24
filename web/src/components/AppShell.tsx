@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2.5 text-white transition-opacity duration-150 hover:opacity-85"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-black">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#FDDA24]/35 bg-[#050507] text-[#FDDA24]">
                 <LogoMark />
               </span>
               <span className="font-serif text-xl font-normal tracking-[-0.02em] text-white">
@@ -415,8 +415,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function LogoMark() {
   return (
     <svg
-      width="17"
-      height="17"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -425,8 +425,8 @@ function LogoMark() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <ellipse cx="12" cy="12" rx="9.2" ry="4.3" />
-      <ellipse cx="12" cy="12" rx="4.3" ry="9.2" />
+      <circle cx="7.5" cy="12" r="4.5" />
+      <circle cx="16.5" cy="12" r="4.5" />
     </svg>
   );
 }

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:cf-pages": "node scripts/build-static-pages.mjs",
     "start": "next start",
     "lint": "next lint"
   },

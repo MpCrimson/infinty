@@ -72,8 +72,8 @@ function buildInfinityRibbonPaths(position: 1 | -1): StrandSpec[] {
     const edgeWeight = Math.abs(k) / ((count - 1) / 2);
 
     const bucket = (i * 7 + (position === 1 ? 0 : 11)) % count;
-    const trafficTravelDur = 18 + ((i * 3 + (position === 1 ? 0 : 4)) % 9);
-    const trafficGapDur = 5 + ((i * 5) % 7);
+    const trafficTravelDur = 11 + ((i * 3 + (position === 1 ? 0 : 4)) % 6); // 11..16s crisp continuous glide
+    const trafficGapDur = 2.5 + ((i * 5) % 4); // 2.5..5.5s breather between passes
     const cycleLen = trafficTravelDur + trafficGapDur;
     const trafficWait = (bucket / count) * cycleLen;
 
@@ -83,11 +83,11 @@ function buildInfinityRibbonPaths(position: 1 | -1): StrandSpec[] {
       d,
       stroke: isAccent ? "#FDDA24" : "#E5C14A",
       opacity: isAccent
-        ? 0.42 + edgeWeight * 0.44
-        : 0.16 + edgeWeight * 0.24,
+        ? 0.44 + edgeWeight * 0.44
+        : 0.18 + edgeWeight * 0.24,
       width: isAccent ? 0.95 + edgeWeight * 0.7 : 0.65 + edgeWeight * 0.4,
       trafficWait,
-      trafficDash: 36 + ((i * 5 + (position === 1 ? 0 : 7)) % 18),
+      trafficDash: 28 + ((i * 5 + (position === 1 ? 0 : 7)) % 15), // 28..42% clearly entering & leaving
       trafficTravelDur,
       trafficGapDur,
       trafficInitDir: i % 2 === 0 ? 1 : -1,

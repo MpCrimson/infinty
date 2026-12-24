@@ -45,7 +45,8 @@ export const RPC_URL =
   "https://soroban-testnet.stellar.org";
 
 export const CONTRACT_ID =
-  process.env.NEXT_PUBLIC_MUXROUTE_CONTRACT_ID || "";
+  process.env.NEXT_PUBLIC_MUXROUTE_CONTRACT_ID ||
+  (IS_TESTNET ? "CCA634SMJFPZ2WXTK2CFH2MHK6R4BIY4MPV5WFGHXNRB7H2CE3E62IGQ" : "");
 
 export const XLM_SAC_ID =
   process.env.NEXT_PUBLIC_XLM_SAC_ID ||

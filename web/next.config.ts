@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
-const isGitHubPages = process.env.GITHUB_PAGES === "1";
-const basePath = isGitHubPages ? process.env.NEXT_PUBLIC_BASE_PATH || "" : "";
+const isStaticExport =
+  process.env.GITHUB_PAGES === "1" || process.env.CF_PAGES === "1";
+const basePath = isStaticExport ? process.env.NEXT_PUBLIC_BASE_PATH || "" : "";
 
 const rpcOrigin = (() => {
   try {
@@ -53,7 +54,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
-  ...(isGitHubPages
+  ...(isStaticExport
     ? {
         output: "export",
         basePath,

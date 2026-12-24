@@ -91,7 +91,7 @@ export default function LandingPage() {
       <footer className="border-t border-white/[0.08] bg-black/45 text-white backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5 text-white">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white text-black">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[#FDDA24]/35 bg-[#050507] text-[#FDDA24]">
               <LandingLogoMark />
             </span>
             <span className="font-serif text-base text-white">Refract</span>
@@ -152,8 +152,8 @@ export default function LandingPage() {
 function LandingLogoMark() {
   return (
     <svg
-      width="15"
-      height="15"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -162,8 +162,8 @@ function LandingLogoMark() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <ellipse cx="12" cy="12" rx="9.2" ry="4.3" />
-      <ellipse cx="12" cy="12" rx="4.3" ry="9.2" />
+      <circle cx="7.5" cy="12" r="4.5" />
+      <circle cx="16.5" cy="12" r="4.5" />
     </svg>
   );
 }
