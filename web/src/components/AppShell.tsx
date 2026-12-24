@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useWallet } from "./WalletContext";
 import { MonochromeAuroraBackground } from "./AmbientBackdrop";
+import { AsciiInfinityLogo } from "./AsciiInfinityLogo";
 
 export function shortAddr(addr: string) {
   if (addr.length <= 12) return addr;
@@ -92,11 +93,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/"
               prefetch={false}
               onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2.5 text-white transition-opacity duration-150 hover:opacity-85"
+              className="flex items-center gap-2 text-white transition-opacity duration-150 hover:opacity-85"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#FDDA24]/35 bg-[#050507] text-[#FDDA24]">
-                <LogoMark />
-              </span>
+              <AsciiInfinityLogo />
               <span className="font-serif text-xl font-normal tracking-[-0.02em] text-white">
                 Refract
               </span>
@@ -409,24 +408,5 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
     </div>
-  );
-}
-
-function LogoMark() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <ellipse cx="8.6" cy="12" rx="5.5" ry="3.5" />
-      <ellipse cx="17.6" cy="12" rx="3.5" ry="5.5" />
-    </svg>
   );
 }

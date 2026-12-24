@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { FeatureStorySections } from "@/components/FeatureDiagrams";
 import { InfinityBackgroundPathsLayer } from "@/components/ui/background-paths";
+import { AsciiInfinityLogo } from "@/components/AsciiInfinityLogo";
+import BeamWordmarkFooter from "@/components/ui/beam-wordmark-footer";
 
 export default function LandingPage() {
   return (
@@ -60,110 +62,51 @@ export default function LandingPage() {
       {/* SEQUENTIAL FEATURE SECTIONS */}
       <FeatureStorySections />
 
-      {/* QUIET ON-CHAIN VERIFICATION STRIP */}
-      <section className="relative bg-transparent">
-        <div className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 border-t border-white/[0.08] pt-12 text-white sm:flex-row sm:items-center">
-            <div>
-              <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-white sm:text-3xl">
-                Immutable, asset-pinned, and verified on Stellar
-              </h2>
-              <p className="mt-2 text-sm text-secondary">
-                Zero database · 18/18 adversarial Rust security tests passing ·
-                Rules lock permanently on creation
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/docs#proof"
-                prefetch={false}
-                className="craft-btn inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-5 text-xs font-medium text-white hover:border-white/40"
-              >
-                <span>Read docs &amp; proof</span>
-                <ArrowUpRight strokeWidth={1.5} className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* QUIET EDITORIAL FOOTER */}
-      <footer className="border-t border-white/[0.08] bg-black/45 text-white backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5 text-white">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[#FDDA24]/35 bg-[#050507] text-[#FDDA24]">
-              <LandingLogoMark />
-            </span>
-            <span className="font-serif text-base text-white">Refract</span>
-            <span className="text-muted">
-              · Stellar Protocol 30 CAP-84 Router
+      {/* LIGHT BEAM WORDMARK FOOTER */}
+      <BeamWordmarkFooter
+        brand="Refract"
+        wordmark="Refract"
+        company="Refract"
+        year={2026}
+        logo={
+          <div className="flex items-center gap-2.5">
+            <AsciiInfinityLogo />
+            <span className="font-serif text-lg font-normal tracking-[-0.02em] text-white">
+              Refract
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link
-              href="/create"
-              prefetch={false}
-              className="transition-colors duration-150 hover:text-white"
-            >
-              Create split
-            </Link>
-            <Link
-              href="/splits"
-              prefetch={false}
-              className="transition-colors duration-150 hover:text-white"
-            >
-              My splits
-            </Link>
-            <Link
-              href="/docs"
-              prefetch={false}
-              className="transition-colors duration-150 hover:text-white"
-            >
-              Docs
-            </Link>
-            <Link
-              href="/proof"
-              prefetch={false}
-              className="transition-colors duration-150 hover:text-white"
-            >
-              Proof
-            </Link>
-            <Link
-              href="/pay/1"
-              prefetch={false}
-              className="transition-colors duration-150 hover:text-white"
-            >
-              Split demo
-            </Link>
-            <Link
-              href="/pay/4"
-              prefetch={false}
-              className="transition-colors duration-150 hover:text-white"
-            >
-              Waterfall demo
-            </Link>
-          </div>
-        </div>
-      </footer>
+        }
+        socials={[]}
+        credits={[]}
+        columns={[
+          {
+            title: "App",
+            links: [
+              { label: "Create split", href: "/create" },
+              { label: "My splits", href: "/splits" },
+              { label: "Split checkout", href: "/pay/1" },
+              { label: "Waterfall checkout", href: "/pay/4" },
+            ],
+          },
+          {
+            title: "Protocol",
+            links: [
+              { label: "Documentation", href: "/docs" },
+              { label: "On-chain proof", href: "/proof" },
+            ],
+          },
+        ]}
+        background="#050507"
+        ink="#ffffff"
+        muted="#8e8e98"
+        accent="#e4e4e7"
+        wordTop="#323238"
+        wordFoot="#08080a"
+        fontSans="var(--font-inter), ui-sans-serif, system-ui, sans-serif"
+        wordFont="var(--font-lora), Georgia, serif"
+        wordWeight={400}
+        cut={0.08}
+      />
     </div>
-  );
-}
-
-function LandingLogoMark() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <ellipse cx="8.6" cy="12" rx="5.5" ry="3.5" />
-      <ellipse cx="17.6" cy="12" rx="3.5" ry="5.5" />
-    </svg>
   );
 }

@@ -1,5 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill="#050507" stroke="#FDDA24" stroke-opacity="0.4" stroke-width="1.5" />
-  <ellipse cx="11.4" cy="16" rx="7.2" ry="4.6" stroke="#FDDA24" stroke-width="2.2" />
-  <ellipse cx="23.2" cy="16" rx="4.6" ry="7.2" stroke="#FDDA24" stroke-width="2.2" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill="#050507" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5" />
+  <circle cx="5.88" cy="10.38" r="0.42" fill="#f4f4f5" />
+  <circle cx="8.13" cy="10.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="10.38" cy="10.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="12.63" cy="10.38" r="0.42" fill="#f4f4f5" />
+  <circle cx="19.38" cy="10.38" r="0.72" fill="#d4d4d8" />
+  <circle cx="21.63" cy="10.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="23.88" cy="10.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="26.13" cy="10.38" r="0.42" fill="#fff7cc" />
+  <circle cx="3.63" cy="12.63" r="0.42" fill="#f4f4f5" />
+  <circle cx="5.88" cy="12.63" r="0.72" fill="#f4f4f5" />
+  <circle cx="8.13" cy="12.63" r="0.72" fill="#d4d4d8" />
+  <circle cx="10.38" cy="12.63" r="0.42" fill="#f4f4f5" />
+  <circle cx="12.63" cy="12.63" r="1.02" fill="#d4d4d8" />
+  <circle cx="14.88" cy="12.63" r="0.72" fill="#f4f4f5" />
+  <circle cx="17.13" cy="12.63" r="0.72" fill="#f4f4f5" />
+  <circle cx="19.38" cy="12.63" r="0.72" fill="#f4f4f5" />
+  <circle cx="21.63" cy="12.63" r="0.72" fill="#d4d4d8" />
+  <circle cx="23.88" cy="12.63" r="0.72" fill="#f4f4f5" />
+  <circle cx="26.13" cy="12.63" r="1.02" fill="#fff7cc" />
+  <circle cx="28.38" cy="12.63" r="0.42" fill="#fff7cc" />
+  <circle cx="3.63" cy="14.88" r="0.42" fill="#f4f4f5" />
+  <circle cx="5.88" cy="14.88" r="0.72" fill="#f4f4f5" />
+  <circle cx="12.63" cy="14.88" r="0.42" fill="#f4f4f5" />
+  <circle cx="14.88" cy="14.88" r="1.02" fill="#d4d4d8" />
+  <circle cx="17.13" cy="14.88" r="0.72" fill="#f4f4f5" />
+  <circle cx="19.38" cy="14.88" r="0.42" fill="#f4f4f5" />
+  <circle cx="26.13" cy="14.88" r="0.72" fill="#fff7cc" />
+  <circle cx="28.38" cy="14.88" r="0.72" fill="#fff7cc" />
+  <circle cx="3.63" cy="17.13" r="0.72" fill="#d4d4d8" />
+  <circle cx="5.88" cy="17.13" r="0.72" fill="#f4f4f5" />
+  <circle cx="12.63" cy="17.13" r="0.72" fill="#a1a1aa" />
+  <circle cx="14.88" cy="17.13" r="0.72" fill="#f4f4f5" />
+  <circle cx="17.13" cy="17.13" r="1.02" fill="#ffe875" />
+  <circle cx="19.38" cy="17.13" r="0.42" fill="#fff7cc" />
+  <circle cx="26.13" cy="17.13" r="1.02" fill="#ffe875" />
+  <circle cx="28.38" cy="17.13" r="0.72" fill="#fff7cc" />
+  <circle cx="5.88" cy="19.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="8.13" cy="19.38" r="0.42" fill="#f4f4f5" />
+  <circle cx="10.38" cy="19.38" r="0.72" fill="#d4d4d8" />
+  <circle cx="12.63" cy="19.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="14.88" cy="19.38" r="0.72" fill="#f4f4f5" />
+  <circle cx="17.13" cy="19.38" r="0.72" fill="#fff7cc" />
+  <circle cx="19.38" cy="19.38" r="1.02" fill="#fff7cc" />
+  <circle cx="21.63" cy="19.38" r="0.42" fill="#fff7cc" />
+  <circle cx="23.88" cy="19.38" r="0.72" fill="#fff7cc" />
+  <circle cx="26.13" cy="19.38" r="1.02" fill="#fff7cc" />
+  <circle cx="28.38" cy="19.38" r="0.42" fill="#fff7cc" />
+  <circle cx="5.88" cy="21.63" r="0.42" fill="#f4f4f5" />
+  <circle cx="8.13" cy="21.63" r="1.02" fill="#a1a1aa" />
+  <circle cx="10.38" cy="21.63" r="0.72" fill="#f4f4f5" />
+  <circle cx="12.63" cy="21.63" r="0.72" fill="#d4d4d8" />
+  <circle cx="19.38" cy="21.63" r="0.72" fill="#fff7cc" />
+  <circle cx="21.63" cy="21.63" r="1.02" fill="#ffe875" />
+  <circle cx="23.88" cy="21.63" r="1.02" fill="#ffe875" />
+  <circle cx="26.13" cy="21.63" r="0.72" fill="#fff7cc" />
 </svg>
