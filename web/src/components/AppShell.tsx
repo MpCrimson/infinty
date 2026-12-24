@@ -415,19 +415,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function LogoMark() {
   return (
     <svg
-      width="14"
-      height="14"
+      width="17"
+      height="17"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="2.1"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
-      <path d="M4 7h6l4 10h6" />
-      <path d="M4 17h6l4-10h6" />
-      <path d="M18 5l2 2-2 2" />
-      <path d="M18 15l2 2-2 2" />
+      <ellipse cx="12" cy="12" rx="9.2" ry="4.3" />
+      <ellipse cx="12" cy="12" rx="4.3" ry="9.2" />
     </svg>
   );
 }
