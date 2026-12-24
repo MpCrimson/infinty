@@ -94,7 +94,7 @@ export default function LandingPage() {
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white text-black">
               <LandingLogoMark />
             </span>
-            <span className="font-serif text-base text-white">MuxRoute</span>
+            <span className="font-serif text-base text-white">Refract</span>
             <span className="text-muted">
               · Stellar Protocol 30 CAP-84 Router
             </span>

@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <LogoMark />
               </span>
               <span className="font-serif text-xl font-normal tracking-[-0.02em] text-white">
-                MuxRoute
+                Refract
               </span>
             </Link>
           </div>

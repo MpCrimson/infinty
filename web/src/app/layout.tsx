@@ -26,7 +26,7 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MuxRoute — Programmable W-Addresses on Stellar Protocol 30",
+  title: "Refract — Programmable Payment Routing on Stellar Protocol 30",
   description:
     "One Stellar Protocol 30 smart contract. Unlimited memo-less CAP-84 W-addresses that automatically split or waterfall incoming payments on-chain.",
   other: {

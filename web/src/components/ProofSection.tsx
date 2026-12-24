@@ -75,7 +75,7 @@ export function ProofSection({ standalone = false }: { standalone?: boolean }) {
           Verifiable on-chain proof
         </Heading>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-secondary sm:text-base">
-          Every MuxRoute contract deployment, route creation, and payout is
+          Every Refract contract deployment, route creation, and payout is
           publicly verifiable on Stellar Protocol 30 Testnet with zero off-chain
           database.
         </p>
@@ -220,7 +220,7 @@ export function ProofSection({ standalone = false }: { standalone?: boolean }) {
         <pre className="mt-3 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A0A0D] p-5 font-mono text-xs leading-relaxed text-secondary">
 {JSON.stringify(
   {
-    name: "MuxRoute",
+    name: "Refract",
     purpose:
       "Programmable CAP-84 muxed contract address (W...) payment router on Stellar Protocol 30",
     network: "Stellar Testnet (Protocol 30 Bell)",

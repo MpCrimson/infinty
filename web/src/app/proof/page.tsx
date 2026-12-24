@@ -4,9 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { ProofSection } from "@/components/ProofSection";
 
 export const metadata: Metadata = {
-  title: "On-Chain Proof — MuxRoute",
+  title: "On-Chain Proof — Refract",
   description:
-    "Verifiable Stellar Protocol 30 Testnet contract ID, WASM hash, transaction proofs, and security audit coverage for MuxRoute.",
+    "Verifiable Stellar Protocol 30 Testnet contract ID, WASM hash, transaction proofs, and security coverage for Refract.",
 };
 
 export default function ProofPage() {

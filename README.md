@@ -1,4 +1,4 @@
-# MuxRoute — Programmable CAP-84 Muxed Payment Router on Stellar Protocol 30
+# Refract — Programmable CAP-84 Payment Router on Stellar Protocol 30
 
 **One Soroban smart contract. Unlimited free, memo-less `W...` payment addresses that automatically split or waterfall incoming funds on-chain in ~5 seconds.**
 
@@ -10,7 +10,7 @@ Built for **Stellar Hacks: Full Orbit (Dec 2026)** on **Protocol 30 (`Bell`)**.
 
 Creators, marketplaces, and teams receiving multi-party payments on Stellar previously had two painful choices: deploy thousands of separate accounts (high reserve/rent cost) or share one account and beg payers to type a Memo (lost funds, manual payout servers).
 
-**MuxRoute** turns Stellar Protocol 30's native **CAP-84 muxed contract addresses (`W...`)** into a no-code programmable payment router:
+**Refract** turns Stellar Protocol 30's native **CAP-84 muxed contract addresses (`W...`)** into a no-code programmable payment router:
 - **Zero-memo, zero-rent addresses:** One single contract (`CCA634...2IGQ`) issues unlimited unique `W...` addresses (`mux_id: u64`).
 - **Two immutable payout engines:**
   1. **Percentage Split:** Route incoming funds across `1–10` wallets summing to `10,000` bps (`100%`), with rounding dust assigned to the first recipient so zero stroops are trapped.

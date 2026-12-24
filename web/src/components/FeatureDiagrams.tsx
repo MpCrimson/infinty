@@ -1458,7 +1458,7 @@ export function FeatureStorySections() {
         <FeatureSection
           id="stray"
           title="Wrong route or wrong coin? Funds return to the sender"
-          description="If someone sends funds to an unused MuxRoute address number or sends the wrong coin into your split, anyone can trigger an automatic refund within 30 days to return 100% back to the original sender."
+          description="If someone sends funds to an unused Refract address number or sends the wrong coin into your split, anyone can trigger an automatic refund within 30 days to return 100% back to the original sender."
           actionTitle="Open stray-payment recovery"
           actionHref="/splits"
           visual={

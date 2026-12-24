@@ -315,7 +315,7 @@ async function simulateRead(
   allowRouteNotFound = false
 ): Promise<xdr.ScVal | null> {
   if (!CONTRACT_ID) {
-    throw new Error("MuxRoute contract ID is not configured.");
+    throw new Error("Refract contract ID is not configured.");
   }
   const server = getRpcServer();
   const contract = new Contract(CONTRACT_ID);
@@ -415,7 +415,7 @@ const CONTRACT_ERRORS: Record<number, string> = {
   1: "Invalid recipients list (must be 1 to 10 recipients).",
   2: "Recipient percentages must add up to 100%.",
   3: "Duplicate recipient address found.",
-  4: "Cannot list the MuxRoute contract itself as a recipient.",
+  4: "Cannot list the Refract contract itself as a recipient.",
   5: "Payment amount must be greater than zero.",
   6: "Waterfall cap must be greater than zero.",
   7: "Route not found on-chain.",

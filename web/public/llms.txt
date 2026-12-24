@@ -1,4 +1,4 @@
-# MuxRoute
+# Refract
 
 > Programmable CAP-84 muxed contract address (W...) payment router on Stellar Protocol 30 (Bell). One Soroban smart contract issues unlimited free, memo-less W... payment addresses that automatically split or waterfall incoming XLM and USDC on-chain in ~5 seconds.
 

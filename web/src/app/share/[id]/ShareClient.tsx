@@ -34,9 +34,9 @@ export default function ShareClient() {
   const origin =
     typeof window !== "undefined"
       ? window.location.origin
-      : "https://muxroute.app";
+      : "https://refract.app";
   const payUrl = `${origin}${BASE_PATH}${payRouteHref(muxId)}`;
-  const embedCode = `<a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 20px;background:#0F0F0F;color:#FFFFFF;border-radius:9999px;font-family:Inter,sans-serif;font-size:14px;text-decoration:none;">Pay with MuxRoute</a>`;
+  const embedCode = `<a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 20px;background:#0F0F0F;color:#FFFFFF;border-radius:9999px;font-family:Inter,sans-serif;font-size:14px;text-decoration:none;">Pay with Refract</a>`;
 
   const meta =
     Number.isInteger(muxId) && muxId > 0 ? loadLocalRouteMeta(muxId) : null;

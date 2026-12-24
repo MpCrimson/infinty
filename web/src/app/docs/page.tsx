@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ProofSection } from "@/components/ProofSection";
 
 export const metadata: Metadata = {
-  title: "Docs & Proof — MuxRoute",
+  title: "Docs & Proof — Refract",
   description:
-    "Architecture, smart contract API, security invariants, and verifiable Stellar Protocol 30 Testnet proof for MuxRoute.",
+    "Architecture, smart contract API, security invariants, and verifiable Stellar Protocol 30 Testnet proof for Refract.",
 };
 
 const ENTRYPOINTS = [
@@ -45,10 +45,10 @@ export default function DocsPage() {
       {/* Header + Jump Anchors */}
       <header className="space-y-4">
         <h1 className="font-serif text-4xl font-normal tracking-[-0.03em] text-white sm:text-5xl">
-          MuxRoute documentation
+          Refract documentation
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-secondary sm:text-base">
-          Technical reference and on-chain proof for MuxRoute — a single
+          Technical reference and on-chain proof for Refract — a single
           Soroban smart contract on Stellar Protocol 30 that issues unlimited
           free, memo-less <code className="font-mono text-white">W...</code>{" "}
           payment addresses for automatic percentage splits and investor
@@ -87,13 +87,13 @@ export default function DocsPage() {
       {/* 1. Overview */}
       <section id="overview" className="space-y-4 border-t border-white/10 pt-10">
         <h2 className="font-serif text-3xl font-normal tracking-[-0.03em] text-white">
-          What MuxRoute does
+          What Refract does
         </h2>
         <p className="max-w-3xl text-sm leading-relaxed text-secondary sm:text-base">
           Before Stellar Protocol 30 (CAP-84), splitting revenue across teams,
           creators, or investors required either deploying a separate smart
           contract per split or asking payers to type an error-prone Memo.
-          MuxRoute deploys one self-tested Soroban contract (18 adversarial Rust
+          Refract deploys one self-tested Soroban contract (18 adversarial Rust
           tests) and encodes each route ID directly inside a native Protocol 30
           muxed contract address (
           <code className="font-mono text-white">W...</code>).
