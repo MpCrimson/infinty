@@ -425,8 +425,8 @@ function LogoMark() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <circle cx="7.5" cy="12" r="4.5" />
-      <circle cx="16.5" cy="12" r="4.5" />
+      <ellipse cx="8.6" cy="12" rx="5.5" ry="3.5" />
+      <ellipse cx="17.6" cy="12" rx="3.5" ry="5.5" />
     </svg>
   );
 }
